@@ -131,6 +131,26 @@
     td.n-col { color: var(--muted); font-size: 11px; }
     td.bar-cell { width: 120px; }
     .val-up { color: var(--good); }
+    .tie-badge { display: inline-block; margin-left: 7px; padding: 1px 7px; border-radius: 999px;
+      font-size: 10px; font-weight: 600; letter-spacing: .3px; color: var(--bg); background: var(--accent);
+      vertical-align: middle; white-space: nowrap; }
+
+    /* ── Récord destacado: mejor mes del periodo ── */
+    .record-hero { background: var(--card); border: 1px solid var(--border); border-left: 3px solid var(--accent);
+      border-radius: var(--radius); padding: 16px 20px; margin-bottom: 20px; }
+    .rh-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .8px;
+      color: var(--muted); margin-bottom: 10px; }
+    .rh-main { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; }
+    .rh-month { font-family: var(--font-display); font-size: 26px; line-height: 1.1; color: var(--accent); }
+    .rh-score { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .rh-delta { font-size: 12px; font-weight: 600; color: var(--good); }
+    .rh-delta.neg { color: var(--bad); }
+    .rec-delta { margin-left: 7px; color: var(--good); font-weight: 600; white-space: nowrap; }
+    /* td es nowrap por defecto; estas dos celdas sí pueden partir, así la
+       tabla cabe en móvil aunque haya empates de 3 meses y delta. */
+    td.rec-item, td.rec-months, td.rec-mean, td.rec-freq { white-space: normal; }
+    td.rec-months { line-height: 1.9; }
+    .rh-sub { margin-top: 9px; font-size: 12px; color: var(--muted); }
     .val-down { color: var(--bad); }
     .mini-bar-bg { background: rgba(255,255,255,0.06); border-radius: 3px; height: 6px; }
     .mini-bar-fill { height: 6px; border-radius: 3px; background: var(--accent); transition: width .4s; }
@@ -140,8 +160,28 @@
     .lowN td { opacity: .5; }
 
     /* ── CHART CARD ── */
-    .chart-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
-    .chart-card-title { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin-bottom: 16px; }
+    .chart-card { position: relative; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+    .chart-card-title { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin-bottom: 16px; padding-right: 34px; }
+
+    /* ── Ampliar gráfico ── */
+    .chart-expand { position: absolute; top: 14px; right: 14px; width: 27px; height: 27px; display: flex;
+      align-items: center; justify-content: center; padding: 0; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); border-radius: 8px; cursor: pointer;
+      transition: color .15s, border-color .15s; }
+    .chart-expand:hover { color: var(--txt); border-color: rgba(255,255,255,.22); }
+    .chart-expand svg { width: 13px; height: 13px; }
+    .chart-slot { }
+    .chart-modal { position: fixed; inset: 0; z-index: 200; background: rgba(10,10,14,.94);
+      -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); display: none; flex-direction: column; padding: 14px; }
+    .chart-modal.open { display: flex; }
+    .chart-modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 2px 2px 12px; }
+    .chart-modal-title { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); }
+    .chart-modal-close { border: 1px solid var(--border); background: var(--surface); color: var(--txt);
+      border-radius: 8px; padding: 7px 14px; font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer; flex-shrink: 0; }
+    .chart-modal-close:hover { border-color: rgba(255,255,255,.22); }
+    .chart-modal-body { flex: 1; min-height: 0; background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; }
+    .chart-modal-body > .in-modal { height: 100% !important; }
     .chart-wrap { position: relative; height: 260px; }
     .chart-wrap-tall { position: relative; height: 340px; }
     .chart-wrap-lg { position: relative; height: 420px; }
@@ -186,7 +226,10 @@
       .summary-pill { min-width: calc(50% - 6px); padding: 12px 14px; }
       .pill-value { font-size: 24px; }
       .data-table-title { padding: 12px 14px; }
+      .record-hero { padding: 14px 16px; }
+      .rh-month { font-size: 22px; }
       td, th { padding: 8px 10px; }
+      .rec-delta { display: block; margin-left: 0; }
     }
   </style>
 </head>
@@ -210,6 +253,14 @@
     <h2>Sin datos</h2>
     <p>Importa el JSON exportado desde tu diario para visualizar los resúmenes y tendencias.</p>
   </div>
+</div>
+
+<div class="chart-modal" id="chartModal">
+  <div class="chart-modal-head">
+    <div class="chart-modal-title" id="chartModalTitle"></div>
+    <button class="chart-modal-close" id="chartModalClose">Cerrar ✕</button>
+  </div>
+  <div class="chart-modal-body" id="chartModalBody"></div>
 </div>
 
 <script>
@@ -240,6 +291,13 @@
   var allEntries = [];
   var currentRange = null;     // {kind:'year'|'last'|'all', year?, months?}
   var charts = {};
+  var renderQueue = [];        // dibujos pendientes; se vacían en un rAF
+  var modalOpen = null;        // gráfico ampliado: { wrap, slot, id }
+  var EXPAND_ICON =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3' +
+    'M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>';
 
   // ── UTILS ──────────────────────────────────────────────
   function pad2(n){ return String(n).padStart(2,"0"); }
@@ -466,33 +524,66 @@
     });
   }
 
-  // Récord por ítem: mes del periodo en el que su frecuencia fue máxima.
-  // Frecuencia = nº de días en que se marcó / nº de días con entrada de ese mes.
-  function computeRecords(buckets, items, field) {
-    var months = buckets.map(function(b){
+  // Dos meses empatan cuando su valor es el mismo, no cuando lo parece al
+  // redondear: comparamos el número real con una tolerancia de coma flotante.
+  var TIE_EPS = 1e-9;
+
+  function monthsWithEntries(buckets) {
+    return buckets.map(function(b){
       var sub = allEntries.filter(function(e){ return e.date.startsWith(b.key); });
       return { label: b.label, n: sub.length, sub: sub };
     }).filter(function(m){ return m.n > 0; });
+  }
+
+  // Récord por ítem: mes o MESES del periodo en que su frecuencia fue máxima.
+  // Frecuencia = nº de días en que se marcó / nº de días con entrada de ese mes.
+  function computeRecords(buckets, items, field) {
+    var months = monthsWithEntries(buckets);
 
     return items.map(function(item){
-      var best = null, totalDays = 0, totalEntries = 0;
+      var bestRate = -1, tied = [], totalDays = 0, totalEntries = 0;
       months.forEach(function(m){
         var days = m.sub.filter(function(e){ return (e[field]||[]).indexOf(item) >= 0; }).length;
         totalDays += days; totalEntries += m.n;
+        if (days === 0) return;
         var rate = days / m.n;
-        if (days > 0 && (!best || rate > best.rate)) best = { label: m.label, rate: rate, days: days, n: m.n };
+        if (rate > bestRate + TIE_EPS) {
+          bestRate = rate;
+          tied = [{ label: m.label, days: days, n: m.n }];
+        } else if (Math.abs(rate - bestRate) <= TIE_EPS) {
+          tied.push({ label: m.label, days: days, n: m.n });
+        }
       });
       return {
-        item: item, best: best,
+        item: item,
+        rate: tied.length ? bestRate : null,
+        tied: tied,
         totalDays: totalDays,
         overall: totalEntries > 0 ? totalDays / totalEntries : 0
       };
     }).sort(function(a,b){
-      if (!a.best && !b.best) return 0;
-      if (!a.best) return 1;
-      if (!b.best) return -1;
-      return b.best.rate - a.best.rate;
+      if (a.rate == null && b.rate == null) return 0;
+      if (a.rate == null) return 1;
+      if (b.rate == null) return -1;
+      return b.rate - a.rate;
     });
+  }
+
+  // Mejor mes del periodo por nota media, con sus empates.
+  function computeBestMonth(buckets) {
+    var rows = monthsWithEntries(buckets).map(function(m){
+      return { label: m.label, n: m.n, avg: mean(m.sub.map(function(e){ return e.score || 0; })) };
+    });
+    if (!rows.length) return null;
+    var max = rows.reduce(function(a, r){ return r.avg > a ? r.avg : a; }, -Infinity);
+    var sum = 0, days = 0;
+    rows.forEach(function(r){ sum += r.avg * r.n; days += r.n; });
+    return {
+      value: max,
+      months: rows.length,
+      refAvg: days ? sum / days : 0,
+      tied: rows.filter(function(r){ return Math.abs(r.avg - max) <= TIE_EPS; })
+    };
   }
 
   function computeHistogram(entries) {
@@ -534,9 +625,10 @@
   }
 
   // ── RENDER ─────────────────────────────────────────────
-  var renderQueue = [];
-
   function render() {
+    // Si hay un gráfico ampliado, su contenedor vive dentro del modal:
+    // devolverlo a su sitio antes de vaciar #appContent.
+    closeChartModal();
     Object.keys(charts).forEach(function(k){ try { charts[k].destroy(); } catch(e){} });
     charts = {};
     renderQueue = [];
@@ -580,7 +672,7 @@
       simpleTable(monthly, "avg", "Media", f3, true, yearAvg),
       chartCard("chartAvg", "Ánimo medio")
     ));
-    pushLineChart("chartAvg", labels, monthly, function(m){ return m ? +m.avg.toFixed(3) : null; }, "Ánimo medio", "#c8b560", 4, 6, yearAvg);
+    pushLineChart("chartAvg", labels, monthly, function(m){ return m ? +m.avg.toFixed(3) : null; }, "Ánimo medio", "#c8b560", 4.5, 6, yearAvg);
 
     // ── 2b. Desviación típica por periodo ──
     main.appendChild(makeSection(
@@ -666,9 +758,10 @@
     // ── 10b. Récords por emoción y actividad ──
     var recWrap = document.createElement("div");
     recWrap.appendChild(sectionHead(
-      "Récords por emoción y actividad",
-      "Mes del periodo en que cada ítem alcanzó su frecuencia máxima. Frecuencia = días en que lo marcaste ÷ días con entrada de ese mes. La última columna es la frecuencia media de todo el periodo, para contrastar."
+      "Récords del periodo",
+      "Arriba, el mes con mejor ánimo medio. Abajo, el mes en que cada ítem alcanzó su frecuencia máxima: días en que lo marcaste ÷ días con entrada de ese mes. La última columna es su frecuencia media del periodo y, en verde, cuántos puntos por encima quedó el récord. Cuando varios meses igualan el récord se listan todos."
     ));
+    recWrap.appendChild(bestMonthCard(buckets));
     var recBlock = document.createElement("div");
     recBlock.className = "two-col";
     recBlock.appendChild(recordsTable(computeRecords(buckets, EMOTIONS, "emotions"), "Emoción"));
@@ -747,10 +840,70 @@
   function chartCard(id, label, wrapClass) {
     var card = document.createElement("div");
     card.className = "chart-card";
-    card.innerHTML = '<div class="chart-card-title">' + escapeHtml(label) + '</div>' +
-                     '<div class="' + (wrapClass || "chart-wrap") + '"><canvas id="' + id + '"></canvas></div>';
+    card.innerHTML =
+      '<div class="chart-card-title">' + escapeHtml(label) + '</div>' +
+      '<button class="chart-expand" type="button" data-chart="' + id + '" ' +
+        'title="Ampliar" aria-label="Ampliar gráfico">' + EXPAND_ICON + '</button>' +
+      '<div class="' + (wrapClass || "chart-wrap") + '"><canvas id="' + id + '"></canvas></div>';
     return card;
   }
+
+  // ── AMPLIAR GRÁFICO ────────────────────────────────────────────
+  // En vez de duplicar el Chart (clonar config con sus callbacks es frágil),
+  // movemos el propio contenedor del canvas al modal y lo devolvemos al
+  // cerrar. Así el gráfico ampliado es el mismo: tooltips y leyenda incluidos.
+  function openChartModal(chartId, titleText) {
+    if (modalOpen) closeChartModal();
+    var cv = document.getElementById(chartId);
+    if (!cv) return;
+    var wrap = cv.parentElement;
+
+    var slot = document.createElement("div");
+    slot.className = "chart-slot";
+    slot.style.height = wrap.offsetHeight + "px";
+    wrap.parentNode.insertBefore(slot, wrap);
+
+    var body = document.getElementById("chartModalBody");
+    body.appendChild(wrap);
+    wrap.classList.add("in-modal");
+    document.getElementById("chartModalTitle").textContent = titleText || "";
+    document.getElementById("chartModal").classList.add("open");
+    document.body.style.overflow = "hidden";
+    modalOpen = { wrap: wrap, slot: slot, id: chartId };
+
+    if (charts[chartId]) {
+      requestAnimationFrame(function(){ try { charts[chartId].resize(); } catch(e) {} });
+    }
+  }
+
+  function closeChartModal() {
+    if (!modalOpen) return;
+    var m = modalOpen;
+    modalOpen = null;
+    m.wrap.classList.remove("in-modal");
+    if (m.slot.parentNode) m.slot.parentNode.replaceChild(m.wrap, m.slot);
+    document.getElementById("chartModal").classList.remove("open");
+    document.getElementById("chartModalBody").innerHTML = "";
+    document.body.style.overflow = "";
+    if (charts[m.id]) {
+      requestAnimationFrame(function(){ try { charts[m.id].resize(); } catch(e) {} });
+    }
+  }
+
+  document.getElementById("appContent").addEventListener("click", function(ev) {
+    var btn = ev.target.closest ? ev.target.closest(".chart-expand") : null;
+    if (!btn) return;
+    var card = btn.closest(".chart-card");
+    var t = card ? card.querySelector(".chart-card-title") : null;
+    openChartModal(btn.dataset.chart, t ? t.textContent : "");
+  });
+  document.getElementById("chartModalClose").addEventListener("click", closeChartModal);
+  document.getElementById("chartModal").addEventListener("click", function(ev) {
+    if (ev.target === this) closeChartModal();          // clic en el fondo
+  });
+  document.addEventListener("keydown", function(ev) {
+    if (ev.key === "Escape") closeChartModal();
+  });
 
   function simpleTable(monthly, key, colLabel, fmt, showBar, refMean) {
     var wrap = document.createElement("div");
@@ -891,32 +1044,75 @@
     return wrap;
   }
 
+  function bestMonthCard(buckets) {
+    var best = computeBestMonth(buckets);
+    var wrap = document.createElement("div");
+    wrap.className = "record-hero";
+    if (!best) {
+      wrap.innerHTML = '<div class="rh-label">Mejor mes por ánimo medio</div>' +
+                       '<div class="rh-main"><span class="rh-month">—</span></div>';
+      return wrap;
+    }
+    var labels = best.tied.map(function(t){ return t.label; }).join(" · ");
+    var days = best.tied.reduce(function(a, t){ return a + t.n; }, 0);
+    var delta = best.value - best.refAvg;
+    wrap.innerHTML =
+      '<div class="rh-label">Mejor mes por ánimo medio</div>' +
+      '<div class="rh-main">' +
+        '<span class="rh-month">' + escapeHtml(labels) + '</span>' +
+        (best.tied.length > 1 ? '<span class="tie-badge">empate ×' + best.tied.length + '</span>' : '') +
+        '<span class="rh-score">' + f3(best.value) + '</span>' +
+        '<span class="rh-delta' + (delta < 0 ? " neg" : "") + '">' +
+          (delta >= 0 ? "+" : "") + f2(delta) + ' vs. media del periodo</span>' +
+      '</div>' +
+      '<div class="rh-sub">' +
+        (best.tied.length > 1
+          ? best.tied.length + ' meses empatados · ' + days + ' días con entrada entre todos'
+          : days + (days === 1 ? ' día' : ' días') + ' con entrada') +
+        ' · ' + best.months + (best.months === 1 ? ' mes comparado' : ' meses comparados') +
+      '</div>';
+    return wrap;
+  }
+
   function recordsTable(records, colLabel) {
     var wrap = document.createElement("div");
-    wrap.className = "data-table-wrap";
+    wrap.className = "data-table-wrap scroll-x";
     var titleEl = document.createElement("div");
     titleEl.className = "data-table-title";
     titleEl.textContent = colLabel;
     wrap.appendChild(titleEl);
 
     var table = document.createElement("table");
-    table.innerHTML = "<thead><tr><th>" + escapeHtml(colLabel) + "</th><th>Mes récord</th><th>Frecuencia</th><th>Media periodo</th></tr></thead>";
+    table.innerHTML = "<thead><tr><th>" + escapeHtml(colLabel) + "</th><th>Mes(es) récord</th><th>Frecuencia</th><th>Media periodo · Δ</th></tr></thead>";
     var tbody = document.createElement("tbody");
 
     records.forEach(function(r){
       var tr = document.createElement("tr");
-      if (!r.best) {
-        tr.innerHTML = '<td class="month-col" style="color:var(--txt)">' + escapeHtml(r.item) + '</td>' +
+      var itemHtml = escapeHtml(r.item).replace(/\//g, "/<wbr>");
+      if (!r.tied.length) {
+        tr.innerHTML = '<td class="month-col rec-item" style="color:var(--txt)">' + itemHtml + '</td>' +
                        '<td colspan="3" style="color:var(--muted)">sin registros</td>';
       } else {
-        var pct = (r.best.rate * 100);
-        var overallPct = (r.overall * 100);
+        var pct = r.rate * 100;
+        var overallPct = r.overall * 100;
+        var delta = pct - overallPct;
+        var labels = r.tied.map(function(t){ return t.label; }).join(" · ");
+        var detail = r.tied.map(function(t){ return t.label + ": " + t.days + "/" + t.n + " días"; }).join("\n");
+        // Meses distintos pueden empatar con fracciones distintas (10/30 y 9/27
+        // valen lo mismo), así que sólo mostramos la fracción si coinciden.
+        var first = r.tied[0];
+        var uniform = r.tied.every(function(t){ return t.days === first.days && t.n === first.n; });
+        var frac = uniform ? "(" + first.days + "/" + first.n + ")"
+                           : "(en " + r.tied.length + " meses)";
         tr.innerHTML =
-          '<td class="month-col" style="color:var(--txt)">' + escapeHtml(r.item) + '</td>' +
-          '<td class="val val-accent">' + escapeHtml(r.best.label) + '</td>' +
-          '<td class="val val-up" title="' + r.best.days + ' de ' + r.best.n + ' días con entrada">' +
-            pct.toFixed(1) + '% <span style="color:var(--muted);font-weight:400;">(' + r.best.days + '/' + r.best.n + ')</span></td>' +
-          '<td class="val" style="color:var(--muted)">' + overallPct.toFixed(1) + '%</td>';
+          '<td class="month-col rec-item" style="color:var(--txt)">' + itemHtml + '</td>' +
+          '<td class="val val-accent rec-months" title="' + escapeHtml(detail) + '">' + escapeHtml(labels) +
+            (r.tied.length > 1 ? '<span class="tie-badge">empate ×' + r.tied.length + '</span>' : '') + '</td>' +
+          '<td class="val val-up rec-freq" title="' + escapeHtml(detail) + '">' +
+            pct.toFixed(1) + '% <span style="color:var(--muted);font-weight:400;">' + escapeHtml(frac) + '</span></td>' +
+          '<td class="val rec-mean" style="color:var(--muted)">' + overallPct.toFixed(1) + '%' +
+            '<span class="rec-delta" title="' + delta.toFixed(1) + ' puntos por encima de su media del periodo">' +
+            (delta >= 0 ? "+" : "") + delta.toFixed(1) + '</span></td>';
       }
       tbody.appendChild(tr);
     });
@@ -1138,7 +1334,8 @@
           responsive: true, maintainAspectRatio: false,
           plugins: { legend: { display: true, labels: { color: CD.color, boxWidth: 12, font: { size: 11 } } },
             tooltip: { backgroundColor: CD.tip, padding: 10 } },
-          scales: baseScales(2, 4)
+          // Sin min/max: el eje se ajusta solo a los datos del rango.
+          scales: baseScales(null, null)
         }
       });
     });
@@ -1164,7 +1361,7 @@
           interaction: { intersect: false, mode: "index" },
           plugins: { legend: { display: true, labels: { color: CD.color, boxWidth: 12, font: { size: 11 } } },
             tooltip: { backgroundColor: CD.tip, padding: 10 } },
-          scales: baseScales(4, 6)
+          scales: baseScales(4.5, 6)
         }
       });
     });
@@ -1197,7 +1394,7 @@
           plugins: { legend: { display: true, labels: { color: CD.color, boxWidth: 12, font: { size: 11 } } },
             tooltip: { backgroundColor: CD.tip, padding: 10 } },
           scales: { x: { grid: { color: CD.grid }, ticks: { color: CD.color, font: { size: 10 }, maxRotation: 60, autoSkip: true, maxTicksLimit: 14 } },
-                    y: { min: 4, max: 6, grid: { color: CD.grid }, ticks: { color: CD.color, font: { size: 11 } } } }
+                    y: { min: 4, max: 7, grid: { color: CD.grid }, ticks: { color: CD.color, font: { size: 11 } } } }
         }
       });
     });
