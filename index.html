@@ -190,15 +190,17 @@
     .chart-modal.side .chart-modal-body { padding: 10px; }
     .chart-modal.side .in-modal { flex-direction: row-reverse; gap: 12px; }
     .chart-modal.side .readout:not(:empty) { width: 178px; flex-shrink: 0; margin: 0; overflow-y: auto; }
-    .chart-modal.side .ro-chips { grid-template-columns: 1fr; gap: 2px; }
+    .chart-modal.side .ro-chips { grid-template-columns: 1fr; gap: 1px; }
+    .chart-modal.side .ro-head { margin-bottom: 3px; }
     .chart-modal.side .ro-chip { flex-direction: row; align-items: center; justify-content: space-between; padding: 2px 8px; }
-    .chart-modal.side .ro-hint { display: none; }
+    .chart-modal.side .ro-hint:not(.clear) { display: none; }
 
     /* ── LEYENDA CON VALORES (gráficos de línea) ── */
     .readout:not(:empty) { margin-bottom: 12px; }
     .ro-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px; }
     .ro-date { font-size: 14px; font-weight: 600; white-space: nowrap; }
-    .ro-hint { font-size: 11px; color: var(--muted); text-align: right; }
+    .ro-hint { font: inherit; font-size: 11px; color: var(--muted); text-align: right; background: none; border: none; padding: 0; }
+    .ro-hint.clear { color: var(--accent); font-weight: 600; cursor: pointer; padding: 6px 0 6px 10px; margin: -6px 0; }
     .ro-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 5px; }
     .ro-chip { display: flex; flex-direction: column; gap: 1px; min-width: 0; padding: 5px 8px; text-align: left;
       font-family: inherit; color: var(--txt); background: rgba(255,255,255,.035); border: 1px solid transparent;
@@ -213,7 +215,10 @@
     .ro-chip.on .ro-name { color: var(--txt); }
     .ro-chip.off { opacity: .42; }
     canvas.scrub { touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: crosshair; }
-    .chart-modal.rotated canvas.scrub { touch-action: none; }
+    .chart-modal canvas.scrub { touch-action: none; }
+    .chart-modal-tools { display: flex; align-items: center; gap: 10px; }
+    .chart-modal-hint { font-size: 11px; color: var(--muted); }
+    .chart-modal-tools [hidden] { display: none; }
     .chart-wrap { position: relative; height: 260px; }
     .chart-wrap-tall { position: relative; height: 340px; }
     .chart-wrap-lg { position: relative; height: 420px; }
@@ -291,7 +296,11 @@
 <div class="chart-modal" id="chartModal">
   <div class="chart-modal-head">
     <div class="chart-modal-title" id="chartModalTitle"></div>
-    <button class="chart-modal-close" id="chartModalClose">Cerrar ✕</button>
+    <div class="chart-modal-tools">
+      <span class="chart-modal-hint" id="chartZoomHint">Dos dedos: zoom y mover</span>
+      <button class="chart-modal-close" id="chartZoomReset" hidden>↺ Quitar zoom</button>
+      <button class="chart-modal-close" id="chartModalClose">Cerrar ✕</button>
+    </div>
   </div>
   <div class="chart-modal-body" id="chartModalBody"></div>
 </div>
@@ -326,7 +335,7 @@
   var charts = {};
   var renderQueue = [];        // dibujos pendientes; se vacían en un rAF
   var modalOpen = null;        // gráfico ampliado: { view, slot, id }
-  var highlighted = {};        // id de gráfico -> categoría resaltada
+  var highlighted = {};        // id de gráfico -> categorías resaltadas
   var periodTitles = [];       // "Diciembre 2026", uno por mes del rango
 
   // Las constantes van aquí, antes de AUTOLOAD: ese bloque ya calcula y dibuja,
@@ -908,6 +917,7 @@
     document.getElementById("chartModal").classList.add("open");
     document.body.style.overflow = "hidden";
     modalOpen = { view: view, slot: slot, id: chartId };
+    showZoomTools(charts[chartId]);
     layoutModal();
   }
 
@@ -946,7 +956,7 @@
       if (charts[id] !== c) return;
       var box = c.canvas.parentElement;
       c.resize(box.clientWidth, box.clientHeight);
-      c.update("none");
+      if (c.$line) refresh(c); else c.update("none");
     });
   }
 
@@ -962,10 +972,14 @@
     modal.style.width = modal.style.height = modal.style.transform = "";
     document.getElementById("chartModalBody").innerHTML = "";
     document.body.style.overflow = "";
+    if (charts[m.id] && charts[m.id].$line) resetZoom(charts[m.id]);
     fitChart(m.id);
   }
 
   window.addEventListener("resize", layoutModal);
+  document.getElementById("chartZoomReset").addEventListener("click", function(){
+    if (modalOpen && charts[modalOpen.id]) { resetZoom(charts[modalOpen.id]); refresh(charts[modalOpen.id]); }
+  });
 
   document.getElementById("appContent").addEventListener("click", function(ev) {
     var btn = ev.target.closest ? ev.target.closest(".chart-expand") : null;
@@ -1243,29 +1257,32 @@
   // ── GRÁFICOS DE LÍNEA ──────────────────────────────────
   // Todos comparten este motor. En vez de leyenda y tooltip dentro del canvas,
   // encima hay una ficha por serie con su valor: al deslizar el dedo (o el ratón)
-  // se actualizan las fichas y nada tapa el gráfico. Tocar una ficha resalta esa
-  // serie y atenúa las demás; tocarla otra vez las devuelve a la normalidad.
-  //   cfg: { labels, titles, datasets, y, fmt(v, dataset), tick(label), stacked }
+  // se actualizan las fichas y nada tapa el gráfico. Tocar fichas resalta esas
+  // series (una o varias) y atenúa el resto; tocar otra vez una la suelta.
+  // El eje X es lineal sobre el índice (0..n-1) para poder hacer zoom continuo.
+  //   cfg: { labels, titles, datasets, y, fmt(v, dataset), tick(label, tramo visible), stacked }
   function fade(color, a) { return Chart.helpers.color(color).alpha(a).rgbString(); }
 
   function pushLines(id, cfg) {
     renderQueue.push(function(){
       var cv = document.getElementById(id); if (!cv) return;
-      var few = cfg.labels.length <= 14;
+      var n = cfg.labels.length;
       cfg.datasets.forEach(function(d){
-        var dots = few && !d.borderDash && !cfg.stacked;
-        d.cubicInterpolationMode = "monotone";   // la curva no se pasa de los valores reales
-        d.pointRadius = dots ? 2.5 : 0;
-        d.pointHoverRadius = d.pointRadius;
+        d.$v = d.data;
+        d.data = d.$v.map(function(v, i){ return { x: i, y: v }; });
+        d.borderJoinStyle = "round";
+        d.pointRadius = 0;                       // lo decide refresh() según el espacio
+        d.pointHoverRadius = 0;
         d.pointBorderWidth = 0;
         d.pointBackgroundColor = function(c){ return c.dataset.borderColor; };
         d.$base = { border: d.borderColor, bg: d.backgroundColor || "transparent", width: d.borderWidth };
       });
 
       var yAxis = { grid: { color: CD.grid }, border: { display: false },
-        ticks: { color: CD.color, font: { size: 11 }, maxTicksLimit: 7 } };
+        ticks: { color: CD.color, font: { size: 11 }, maxTicksLimit: 7, includeBounds: false,
+          callback: function(v){ return cfg.percent ? +v.toFixed(2) + "%" : (Number.isInteger(+v.toFixed(3)) ? v.toFixed(1) : +v.toFixed(3)); } } };
       Object.keys(cfg.y || {}).forEach(function(k){ yAxis[k] = cfg.y[k]; });
-      if (cfg.percent) yAxis.ticks.callback = function(v){ return v + "%"; };
+      cfg.xFull = n > 1 ? [0, n - 1] : [-0.5, 0.5];
 
       var chart = charts[id] = new Chart(cv, {
         type: "line",
@@ -1276,10 +1293,17 @@
           events: [],                            // la interacción es la de bindScrub
           plugins: { legend: { display: false }, tooltip: { enabled: false } },
           scales: {
-            x: { grid: { display: false }, border: { color: CD.grid },
-              ticks: { color: CD.color, font: { size: 11 }, maxRotation: 0, autoSkip: true, autoSkipPadding: 12,
-                maxTicksLimit: 12,
-                callback: function(v){ var l = this.getLabelForValue(v); return cfg.tick ? cfg.tick(l) : l; } } },
+            x: { type: "linear", min: cfg.xFull[0], max: cfg.xFull[1],
+              grid: { display: false }, border: { color: CD.grid },
+              // Marcas sólo en periodos enteros, tantas como quepan sin pisarse.
+              afterBuildTicks: function(axis){
+                var room = Math.max(2, Math.floor(axis.chart.width / 50));
+                var step = Math.max(1, Math.ceil((axis.max - axis.min) / room)), t = [];
+                for (var i = Math.ceil(Math.max(0, axis.min) / step) * step; i <= Math.min(n - 1, axis.max); i += step) t.push({ value: i });
+                axis.ticks = t;
+              },
+              ticks: { color: CD.color, font: { size: 11 }, maxRotation: 0, autoSkip: true, autoSkipPadding: 10,
+                callback: function(v){ var l = cfg.labels[v]; return l == null ? "" : (cfg.tick ? cfg.tick(l, this.max - this.min) : l); } } },
             y: yAxis
           }
         },
@@ -1293,18 +1317,75 @@
     });
   }
 
+  // Redibuja sin animación. Los puntos sólo se marcan cuando hay sitio, así que
+  // aparecen al acercar el zoom. Si cambian de estado hacen falta dos pasadas:
+  // Chart.js reutiliza sus opciones y con una se quedan con las anteriores.
+  function refresh(chart, twice) {
+    var x = chart.options.scales.x, cfg = chart.$line;
+    var dots = !cfg.stacked && chart.width / Math.max(1, x.max - x.min) >= 10;
+    if (dots !== chart.$dots) {
+      chart.$dots = dots; twice = true;
+      cfg.datasets.forEach(function(d){ d.pointRadius = d.pointHoverRadius = dots && !d.borderDash ? 2.5 : 0; });
+    }
+    // Margen para que los puntos de los extremos no salgan cortados.
+    var side = chart.$zoomed ? 0 : 5;
+    cfg.datasets.forEach(function(d){ d.clip = { left: side, right: side, top: 2, bottom: 2 }; });
+    chart.update("none");
+    if (twice) chart.update("none");
+  }
+
+  // ── ZOOM (sólo con el gráfico ampliado) ──
+  // view = { x: [min, max], y: [min, max] }
+  function setZoom(chart, view) {
+    var cfg = chart.$line, sc = chart.options.scales;
+    function clamp(r, full, minSpan) {
+      var total = full[1] - full[0], span = Math.min(total, Math.max(Math.min(minSpan, total), r[1] - r[0]));
+      var lo = (r[0] + r[1] - span) / 2;
+      lo = Math.max(full[0], Math.min(full[1] - span, lo));
+      return [lo, lo + span];
+    }
+    var yFull = chart.$yFull || (chart.$yFull = [chart.scales.y.min, chart.scales.y.max]);
+    var x = clamp(view.x, cfg.xFull, 3), y = clamp(view.y, yFull, (yFull[1] - yFull[0]) / 20);
+    sc.x.min = x[0]; sc.x.max = x[1];
+    sc.y.min = y[0]; sc.y.max = y[1];
+    chart.$zoomed = x[1] - x[0] < (cfg.xFull[1] - cfg.xFull[0]) * 0.999 || y[1] - y[0] < (yFull[1] - yFull[0]) * 0.999;
+    showZoomTools(chart);
+  }
+
+  function resetZoom(chart) {
+    var cfg = chart.$line, sc = chart.options.scales, y = cfg.y || {};
+    sc.x.min = cfg.xFull[0]; sc.x.max = cfg.xFull[1];
+    sc.y.min = y.min; sc.y.max = y.max;
+    chart.$zoomed = false; chart.$yFull = null;
+    showZoomTools(chart);
+  }
+
+  function showZoomTools(chart) {
+    var line = !!(chart && chart.$line);
+    document.getElementById("chartZoomHint").hidden = !line || !!chart.$zoomed;
+    document.getElementById("chartZoomReset").hidden = !line || !chart.$zoomed;
+  }
+
+  // Zoom con el trackpad: factor > 1 acerca, en torno al punto x (px).
+  function zoomAround(chart, factor, px) {
+    var x = chart.scales.x, y = chart.scales.y, v = x.getValueForPixel(px);
+    setZoom(chart, { x: [v - (v - x.min) / factor, v + (x.max - v) / factor], y: [y.min, y.max] });
+    refresh(chart);
+  }
+
   // Línea vertical y puntos en el momento seleccionado.
   function drawCursor(chart) {
     var i = chart.$sel;
     if (i == null) return;
     var ctx = chart.ctx, area = chart.chartArea, x = chart.scales.x.getPixelForValue(i);
+    if (x < area.left - 1 || x > area.right + 1) return;      // fuera de la zona ampliada
     ctx.save();
     ctx.strokeStyle = "rgba(255,255,255,.45)";
     ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(x, area.top); ctx.lineTo(x, area.bottom); ctx.stroke();
     chart.data.datasets.forEach(function(d, k){
       var pt = chart.getDatasetMeta(k).data[i];
-      if (d.data[i] == null || !pt || d.borderDash || d.$off) return;
+      if (d.$v[i] == null || !pt || d.borderDash || d.$off) return;
       if (pt.y < area.top - 1 || pt.y > area.bottom + 1) return;
       ctx.beginPath(); ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2);
       ctx.fillStyle = fade(d.$base.border, 1); ctx.fill();
@@ -1317,7 +1398,7 @@
     var cfg = chart.$line, many = cfg.datasets.length > 1;
     var el = chart.canvas.closest(".chart-view").querySelector(".readout");
     el.innerHTML = '<div class="ro-head"><span class="ro-date"></span>' +
-      (many ? '<span class="ro-hint">Toca una para resaltarla</span>' : '') + '</div><div class="ro-chips"></div>';
+      (many ? '<button type="button" class="ro-hint"></button>' : '') + '</div><div class="ro-chips"></div>';
     var box = el.querySelector(".ro-chips");
     chart.$chips = cfg.datasets.map(function(d){
       var solid = fade(d.$base.border, 1);
@@ -1327,13 +1408,18 @@
       b.innerHTML = '<span class="ro-name"><i' + (d.borderDash ? ' class="dash"' : '') + ' style="background:' + d.$base.border +
         ';border-color:' + solid + '"></i><span>' + escapeHtml(d.label) + '</span></span><span class="ro-val"></span>';
       b.onclick = function(){
-        highlighted[id] = highlighted[id] === d.label ? null : d.label;
+        var set = highlighted[id] || [];
+        highlighted[id] = set.indexOf(d.label) >= 0
+          ? set.filter(function(l){ return l !== d.label; })
+          : set.concat(d.label);
         applyHighlight(chart, id);
       };
       box.appendChild(b);
       return b;
     });
     chart.$date = el.querySelector(".ro-date");
+    chart.$hint = el.querySelector(".ro-hint");
+    if (chart.$hint) chart.$hint.onclick = function(){ highlighted[id] = []; applyHighlight(chart, id); };
     updateReadout(chart);
   }
 
@@ -1342,22 +1428,22 @@
     var cfg = chart.$line, i = chart.$sel;
     if (i == null) {
       for (i = cfg.labels.length - 1; i > 0; i--) {
-        if (cfg.datasets.some(function(d){ return !d.borderDash && d.data[i] != null; })) break;
+        if (cfg.datasets.some(function(d){ return !d.borderDash && d.$v[i] != null; })) break;
       }
     }
     chart.$date.textContent = cfg.titles[i];
     cfg.datasets.forEach(function(d, k){
-      var v = d.data[i];
+      var v = d.$v[i];
       chart.$chips[k].querySelector(".ro-val").textContent = v == null ? "—" : cfg.fmt(v, d);
     });
   }
 
   function applyHighlight(chart, id) {
-    var cfg = chart.$line, hl = highlighted[id];
-    if (!cfg.datasets.some(function(d){ return d.label === hl; })) hl = null;
+    var cfg = chart.$line, set = highlighted[id] || [];
+    var any = cfg.datasets.some(function(d){ return set.indexOf(d.label) >= 0; });
     cfg.datasets.forEach(function(d, k){
-      var on = d.label === hl;
-      d.$off = hl != null && !on;
+      var on = set.indexOf(d.label) >= 0;
+      d.$off = any && !on;
       d.borderColor = d.$off ? fade(d.$base.border, .16) : (on ? fade(d.$base.border, 1) : d.$base.border);
       d.backgroundColor = d.$off && d.$base.bg !== "transparent" ? fade(d.$base.bg, cfg.stacked ? .1 : .02) : d.$base.bg;
       d.borderWidth = on ? Math.max(3, d.$base.width) : d.$base.width;
@@ -1366,38 +1452,131 @@
       chart.$chips[k].classList.toggle("off", d.$off);
       chart.$chips[k].setAttribute("aria-pressed", on ? "true" : "false");
     });
-    // Dos veces a propósito: Chart.js reutiliza las opciones de los puntos y con
-    // una sola pasada se quedan con el color anterior.
-    chart.update("none");
-    chart.update("none");
+    if (chart.$hint) {
+      chart.$hint.textContent = any ? "Quitar selección" : "Toca para resaltar";
+      chart.$hint.classList.toggle("clear", any);
+      chart.$hint.disabled = !any;
+    }
+    refresh(chart, true);
   }
 
-  // Deslizar en horizontal recorre el gráfico; en vertical, la página se mueve igual.
+  // Un dedo recorre el gráfico (en vertical, la página se mueve igual). Con el
+  // gráfico ampliado, dos dedos hacen zoom y lo desplazan: lo que hay bajo cada
+  // dedo se queda bajo él. Dedos en horizontal → sólo el tiempo; en vertical →
+  // sólo la escala; en diagonal → ambos.
   function bindScrub(chart, cv) {
-    var pending = null;
+    var queued = false, fingers = {}, pinch = null, blocked = false;
     cv.classList.add("scrub");
-    function select(ev) {
-      var rect = cv.getBoundingClientRect();
-      var x = modalOpen && modalOpen.rotated ? ev.clientY - rect.top : ev.clientX - rect.left;
-      var i = Math.round(chart.scales.x.getValueForPixel(x));
+
+    function local(ev) {                         // coordenadas del gráfico, girado o no
+      var r = cv.getBoundingClientRect();
+      return modalOpen && modalOpen.rotated
+        ? { x: ev.clientY - r.top, y: r.right - ev.clientX }
+        : { x: ev.clientX - r.left, y: ev.clientY - r.top };
+    }
+    function later(fn) {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(function(){ queued = false; if (chart.ctx) fn(); });
+    }
+    function inModal() { return modalOpen && charts[modalOpen.id] === chart; }
+
+    function select(p) {
+      var i = Math.round(chart.scales.x.getValueForPixel(p.x));
       i = Math.max(0, Math.min(chart.$line.labels.length - 1, i));
       if (i === chart.$sel) return;
       chart.$sel = i;
-      if (pending) return;
-      pending = requestAnimationFrame(function(){
-        pending = null;
-        if (!chart.ctx) return;                  // destruido mientras tanto
-        updateReadout(chart);
-        chart.draw();
-      });
+      later(function(){ updateReadout(chart); chart.draw(); });
     }
-    cv.addEventListener("pointerdown", select);
-    cv.addEventListener("pointermove", select);
+
+    function startPinch(a, b) {
+      var x = chart.scales.x, y = chart.scales.y, dx = Math.abs(a.x - b.x), dy = Math.abs(a.y - b.y);
+      pinch = {
+        x: dx * 2 >= dy ? [x.getValueForPixel(a.x), x.getValueForPixel(b.x)] : null,
+        y: dy * 2 >= dx ? [y.getValueForPixel(a.y), y.getValueForPixel(b.y)] : null
+      };
+    }
+    // Rango del eje que deja los valores v[0], v[1] en los píxeles p0, p1.
+    function solve(v, p0, p1, from, to) {
+      if (Math.abs(p1 - p0) < 12 || (p1 - p0) * (v[1] - v[0]) * (to - from) <= 0) return null;
+      var k = (v[1] - v[0]) / (p1 - p0);
+      return [v[0] + (from - p0) * k, v[0] + (to - p0) * k];
+    }
+    function movePinch() {
+      var ids = Object.keys(fingers);
+      if (!pinch || ids.length !== 2) return;
+      var a = fingers[ids[0]], b = fingers[ids[1]], s = chart.scales, area = chart.chartArea;
+      setZoom(chart, {
+        x: pinch.x && solve(pinch.x, a.x, b.x, area.left, area.right) || [s.x.min, s.x.max],
+        y: pinch.y && solve(pinch.y, a.y, b.y, area.bottom, area.top) || [s.y.min, s.y.max]
+      });
+      refresh(chart);
+    }
+
+    cv.addEventListener("pointerdown", function(ev){
+      var p = local(ev);
+      if (ev.pointerType === "touch") {
+        fingers[ev.pointerId] = p;
+        var ids = Object.keys(fingers);
+        if (ids.length > 1) {
+          blocked = true;                        // hasta levantar todos los dedos no se vuelve a seleccionar
+          pinch = null;
+          if (ids.length === 2 && inModal()) startPinch(fingers[ids[0]], fingers[ids[1]]);
+          return;
+        }
+      }
+      select(p);
+    });
+    cv.addEventListener("pointermove", function(ev){
+      var p = local(ev);
+      if (fingers[ev.pointerId]) fingers[ev.pointerId] = p;
+      if (pinch) later(movePinch);
+      else if (!blocked) select(p);
+    });
+    function lift(ev) {
+      if (!fingers[ev.pointerId]) return;
+      delete fingers[ev.pointerId];
+      pinch = null;
+      if (!Object.keys(fingers).length) blocked = false;
+    }
+    window.addEventListener("pointerup", lift);
+    window.addEventListener("pointercancel", lift);
+    var destroy = chart.destroy;                 // al cambiar de rango no dejamos oyentes huérfanos
+    chart.destroy = function(){
+      window.removeEventListener("pointerup", lift);
+      window.removeEventListener("pointercancel", lift);
+      return destroy.apply(chart, arguments);
+    };
     cv.addEventListener("pointerleave", function(ev){
       if (ev.pointerType !== "mouse" || !chart.ctx) return;  // con el dedo, la selección se queda
       chart.$sel = null;
       updateReadout(chart);
       chart.draw();
+    });
+
+    // Que el pellizco no amplíe también la página entera.
+    cv.addEventListener("touchmove", function(ev){ if (inModal() && ev.cancelable) ev.preventDefault(); }, { passive: false });
+
+    // Ordenador: pellizco en el trackpad para el zoom y dos dedos para desplazar.
+    cv.addEventListener("wheel", function(ev){
+      if (!inModal()) return;
+      ev.preventDefault();
+      if (ev.ctrlKey) { zoomAround(chart, Math.exp(-ev.deltaY * 0.01), local(ev).x); return; }
+      if (!chart.$zoomed) return;
+      var x = chart.scales.x, y = chart.scales.y, w = chart.chartArea.right - chart.chartArea.left, h = chart.chartArea.bottom - chart.chartArea.top;
+      var mx = ev.deltaX / w * (x.max - x.min), my = -ev.deltaY / h * (y.max - y.min);
+      setZoom(chart, { x: [x.min + mx, x.max + mx], y: [y.min + my, y.max + my] });
+      refresh(chart);
+    }, { passive: false });
+    // Safari avisa del pellizco del trackpad con eventos propios.
+    var last = 1;
+    cv.addEventListener("gesturestart", function(ev){ if (inModal()) { ev.preventDefault(); last = 1; } });
+    cv.addEventListener("gesturechange", function(ev){
+      if (!inModal()) return;
+      ev.preventDefault();
+      if (Object.keys(fingers).length) return;   // en el iPhone ya lo llevan los dedos
+      zoomAround(chart, ev.scale / last, local(ev).x);
+      last = ev.scale;
     });
   }
 
@@ -1546,16 +1725,15 @@
     wrap.appendChild(chartCard("chartDaily", "Ánimo diario · media móvil 7", "chart-wrap-lg"));
     var sorted = entries.slice().sort(function(a,b){ return a.date.localeCompare(b.date); });
     var scores = sorted.map(function(e){ return e.score || 0; });
-    var long = sorted.length > 400;
     pushLines("chartDaily", {
       labels: sorted.map(function(e){ return e.date.slice(0,10); }),
       titles: sorted.map(function(e){
         var d = parseDate(e.date);
         return WEEKDAYS[weekdayIdx(e.date)] + " " + d.getDate() + " " + MONTHS[d.getMonth()].toLowerCase() + " " + d.getFullYear();
       }),
-      tick: function(ds){
+      tick: function(ds, visibleDays){
         var d = parseDate(ds), m = MONTHS[d.getMonth()];
-        return long ? m + "'" + ds.slice(2,4) : d.getDate() + " " + m.toLowerCase();
+        return visibleDays > 400 ? m + "'" + ds.slice(2,4) : d.getDate() + " " + m.toLowerCase();
       },
       fmt: function(v, d){ return d.label === "Ánimo diario" ? f1(v) : f2(v); },
       y: { min: 4, max: 7 },
