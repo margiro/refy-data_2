@@ -103,6 +103,7 @@
     .section-head { border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 20px; }
 
     /* ── LAYOUT BLOCKS ── */
+    .table-chart-block > *, .two-col > * { min-width: 0; }
     .table-chart-block { display: grid; grid-template-columns: 1fr 1.4fr; gap: 20px; align-items: start; }
     .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
     @media (max-width: 900px) {
@@ -181,7 +182,38 @@
     .chart-modal-close:hover { border-color: rgba(255,255,255,.22); }
     .chart-modal-body { flex: 1; min-height: 0; background: var(--card); border: 1px solid var(--border);
       border-radius: var(--radius); padding: 16px; }
-    .chart-modal-body > .in-modal { height: 100% !important; }
+    .chart-view.in-modal { height: 100%; display: flex; flex-direction: column; }
+    .chart-view.in-modal > .chart-box { flex: 1; min-height: 0; min-width: 0; height: auto; }
+    /* móvil en vertical: se gira para aprovechar el lado largo de la pantalla */
+    .chart-modal.rotated { inset: auto; top: 0; left: 0; transform-origin: 0 0; padding: 10px 14px; }
+    .chart-modal.rotated .chart-modal-head, .chart-modal.side .chart-modal-head { padding-bottom: 8px; }
+    .chart-modal.side .chart-modal-body { padding: 10px; }
+    .chart-modal.side .in-modal { flex-direction: row-reverse; gap: 12px; }
+    .chart-modal.side .readout:not(:empty) { width: 178px; flex-shrink: 0; margin: 0; overflow-y: auto; }
+    .chart-modal.side .ro-chips { grid-template-columns: 1fr; gap: 2px; }
+    .chart-modal.side .ro-chip { flex-direction: row; align-items: center; justify-content: space-between; padding: 2px 8px; }
+    .chart-modal.side .ro-hint { display: none; }
+
+    /* ── LEYENDA CON VALORES (gráficos de línea) ── */
+    .readout:not(:empty) { margin-bottom: 12px; }
+    .ro-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+    .ro-date { font-size: 14px; font-weight: 600; white-space: nowrap; }
+    .ro-hint { font-size: 11px; color: var(--muted); text-align: right; }
+    .ro-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 5px; }
+    .ro-chip { display: flex; flex-direction: column; gap: 1px; min-width: 0; padding: 5px 8px; text-align: left;
+      font-family: inherit; color: var(--txt); background: rgba(255,255,255,.035); border: 1px solid transparent;
+      border-radius: 8px; cursor: pointer; transition: opacity .15s, border-color .15s; -webkit-tap-highlight-color: transparent; }
+    .ro-chip:disabled { cursor: default; }
+    .ro-name { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: 10.5px; color: #a3a3b3; }
+    .ro-name i { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; }
+    .ro-name i.dash { height: 0; border-radius: 0; border-top: 2px dashed; background: none !important; }
+    .ro-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ro-val { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .ro-chip.on { border-color: var(--c); background: rgba(255,255,255,.09); }
+    .ro-chip.on .ro-name { color: var(--txt); }
+    .ro-chip.off { opacity: .42; }
+    canvas.scrub { touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: crosshair; }
+    .chart-modal.rotated canvas.scrub { touch-action: none; }
     .chart-wrap { position: relative; height: 260px; }
     .chart-wrap-tall { position: relative; height: 340px; }
     .chart-wrap-lg { position: relative; height: 420px; }
@@ -209,6 +241,7 @@
     input[type=file] { display: none; }
 
     /* ── MÓVIL ── */
+    @media (max-height: 500px) { .header { position: static; } }   /* teléfono en horizontal */
     @media (max-width: 600px) {
       .header { position: static; padding: 14px 16px; gap: 10px; }
       .header-left h1 { font-size: 22px; }
@@ -216,13 +249,13 @@
       /* tira de rangos deslizable en horizontal en vez de amontonarse */
       .range-selector { width: 100%; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
       .range-btn { flex: 0 0 auto; padding: 8px 14px; }
-      .main { padding: 16px; gap: 30px; }
+      .main { padding: 16px 10px; gap: 30px; }
       .section-title { font-size: 18px; }
       .section-head { margin-bottom: 16px; }
-      .chart-card { padding: 14px; }
-      .chart-wrap { height: 240px; }
-      .chart-wrap-tall { height: 320px; }
-      .chart-wrap-lg { height: 360px; }
+      .chart-card { padding: 14px 10px; }
+      .chart-wrap { height: 260px; }
+      .chart-wrap-tall { height: 310px; }
+      .chart-wrap-lg { height: 300px; }
       .summary-pill { min-width: calc(50% - 6px); padding: 12px 14px; }
       .pill-value { font-size: 24px; }
       .data-table-title { padding: 12px 14px; }
@@ -292,7 +325,16 @@
   var currentRange = null;     // {kind:'year'|'last'|'all', year?, months?}
   var charts = {};
   var renderQueue = [];        // dibujos pendientes; se vacían en un rAF
-  var modalOpen = null;        // gráfico ampliado: { wrap, slot, id }
+  var modalOpen = null;        // gráfico ampliado: { view, slot, id }
+  var highlighted = {};        // id de gráfico -> categoría resaltada
+  var periodTitles = [];       // "Diciembre 2026", uno por mes del rango
+
+  // Las constantes van aquí, antes de AUTOLOAD: ese bloque ya calcula y dibuja,
+  // y lo que se defina más abajo todavía no tendría valor.
+  var IMPACT_Z = 1.0;          // súbelo (p.ej. 1.28 ó 1.645) para ser más conservador
+  // Dos meses empatan cuando su valor es el mismo, no cuando lo parece al
+  // redondear: comparamos el número real con una tolerancia de coma flotante.
+  var TIE_EPS = 1e-9;
   var EXPAND_ICON =
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
     'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
@@ -474,7 +516,6 @@
   // Al delta bruto le restamos un margen de incertidumbre Z·SE (límite inferior de
   // confianza sobre la magnitud), igual que el truco de rankings de reviews:
   //   SE = sd·√(1/n_con + 1/n_sin)   → con pocos registros el impacto se encoge hacia 0.
-  var IMPACT_Z = 1.0; // súbelo (p.ej. 1.28 ó 1.645) para ser más conservador
   function computeImpact(entries, items, field) {
     var allScores = entries.map(function(e){ return e.score || 0; });
     var gAvg = mean(allScores);
@@ -523,10 +564,6 @@
       return { label: b.label, n: sub.length, wk: wk, best: best, worst: worst, empty: false, single: distinct < 2 };
     });
   }
-
-  // Dos meses empatan cuando su valor es el mismo, no cuando lo parece al
-  // redondear: comparamos el número real con una tolerancia de coma flotante.
-  var TIE_EPS = 1e-9;
 
   function monthsWithEntries(buckets) {
     return buckets.map(function(b){
@@ -638,6 +675,7 @@
     var monthly = computeBuckets(buckets);
     var entries = entriesInBounds(bounds);
     var labels  = buckets.map(function(b){ return b.label; });
+    periodTitles = buckets.map(function(b){ return MONTHS_FULL[b.m] + " " + b.y; });
 
     var content = document.getElementById("appContent");
     content.innerHTML = "";
@@ -844,7 +882,8 @@
       '<div class="chart-card-title">' + escapeHtml(label) + '</div>' +
       '<button class="chart-expand" type="button" data-chart="' + id + '" ' +
         'title="Ampliar" aria-label="Ampliar gráfico">' + EXPAND_ICON + '</button>' +
-      '<div class="' + (wrapClass || "chart-wrap") + '"><canvas id="' + id + '"></canvas></div>';
+      '<div class="chart-view"><div class="readout"></div>' +
+        '<div class="chart-box ' + (wrapClass || "chart-wrap") + '"><canvas id="' + id + '"></canvas></div></div>';
     return card;
   }
 
@@ -856,39 +895,77 @@
     if (modalOpen) closeChartModal();
     var cv = document.getElementById(chartId);
     if (!cv) return;
-    var wrap = cv.parentElement;
+    var view = cv.closest(".chart-view");
 
     var slot = document.createElement("div");
     slot.className = "chart-slot";
-    slot.style.height = wrap.offsetHeight + "px";
-    wrap.parentNode.insertBefore(slot, wrap);
+    slot.style.height = view.offsetHeight + "px";
+    view.parentNode.insertBefore(slot, view);
 
-    var body = document.getElementById("chartModalBody");
-    body.appendChild(wrap);
-    wrap.classList.add("in-modal");
+    document.getElementById("chartModalBody").appendChild(view);
+    view.classList.add("in-modal");
     document.getElementById("chartModalTitle").textContent = titleText || "";
     document.getElementById("chartModal").classList.add("open");
     document.body.style.overflow = "hidden";
-    modalOpen = { wrap: wrap, slot: slot, id: chartId };
+    modalOpen = { view: view, slot: slot, id: chartId };
+    layoutModal();
+  }
 
-    if (charts[chartId]) {
-      requestAnimationFrame(function(){ try { charts[chartId].resize(); } catch(e) {} });
-    }
+  // Ajusta el modal a la pantalla. En un móvil en vertical lo gira 90°, para que
+  // el gráfico gane ancho en vez de estirarse a lo alto; si el teléfono ya está
+  // en horizontal no hace falta. En pantallas grandes se limita la altura.
+  function layoutModal() {
+    if (!modalOpen) return;
+    var modal = document.getElementById("chartModal");
+    var w = window.innerWidth, h = window.innerHeight;
+    var rotated = w <= 600 && h > w;
+    modal.classList.toggle("rotated", rotated);
+    modal.classList.toggle("side", rotated || h <= 500);
+    modal.style.width     = rotated ? h + "px" : "";
+    modal.style.height    = rotated ? w + "px" : "";
+    modal.style.transform = rotated ? "translateX(" + w + "px) rotate(90deg)" : "";
+    modalOpen.rotated = rotated;
+
+    var box = modalOpen.view.querySelector(".chart-box");
+    box.style.maxHeight = "";
+    box.style.maxHeight = Math.round(box.clientWidth * 0.6) + "px";
+    fitChart(modalOpen.id);
+  }
+
+  // Se pasa el tamaño a mano: Chart.js lo mediría con el modal ya girado y
+  // confundiría ancho con alto.
+  function fitChart(id) {
+    var c = charts[id];
+    if (!c) return;
+    // Los gráficos de barras usan los eventos de Chart.js, cuyas coordenadas
+    // táctiles no entienden el giro; el toque llega igualmente como "click".
+    if (!c.$line) c.options.events = modalOpen && modalOpen.rotated
+      ? ["mousemove", "mouseout", "click"]
+      : ["mousemove", "mouseout", "click", "touchstart", "touchmove"];
+    requestAnimationFrame(function(){
+      if (charts[id] !== c) return;
+      var box = c.canvas.parentElement;
+      c.resize(box.clientWidth, box.clientHeight);
+      c.update("none");
+    });
   }
 
   function closeChartModal() {
     if (!modalOpen) return;
     var m = modalOpen;
     modalOpen = null;
-    m.wrap.classList.remove("in-modal");
-    if (m.slot.parentNode) m.slot.parentNode.replaceChild(m.wrap, m.slot);
-    document.getElementById("chartModal").classList.remove("open");
+    m.view.classList.remove("in-modal");
+    m.view.querySelector(".chart-box").style.maxHeight = "";
+    if (m.slot.parentNode) m.slot.parentNode.replaceChild(m.view, m.slot);
+    var modal = document.getElementById("chartModal");
+    modal.classList.remove("open", "rotated", "side");
+    modal.style.width = modal.style.height = modal.style.transform = "";
     document.getElementById("chartModalBody").innerHTML = "";
     document.body.style.overflow = "";
-    if (charts[m.id]) {
-      requestAnimationFrame(function(){ try { charts[m.id].resize(); } catch(e) {} });
-    }
+    fitChart(m.id);
   }
+
+  window.addEventListener("resize", layoutModal);
 
   document.getElementById("appContent").addEventListener("click", function(ev) {
     var btn = ev.target.closest ? ev.target.closest(".chart-expand") : null;
@@ -1163,30 +1240,179 @@
     };
   }
 
-  function pushLineChart(id, labels, monthly, valFn, label, color, yMin, yMax, refMean) {
+  // ── GRÁFICOS DE LÍNEA ──────────────────────────────────
+  // Todos comparten este motor. En vez de leyenda y tooltip dentro del canvas,
+  // encima hay una ficha por serie con su valor: al deslizar el dedo (o el ratón)
+  // se actualizan las fichas y nada tapa el gráfico. Tocar una ficha resalta esa
+  // serie y atenúa las demás; tocarla otra vez las devuelve a la normalidad.
+  //   cfg: { labels, titles, datasets, y, fmt(v, dataset), tick(label), stacked }
+  function fade(color, a) { return Chart.helpers.color(color).alpha(a).rgbString(); }
+
+  function pushLines(id, cfg) {
     renderQueue.push(function(){
       var cv = document.getElementById(id); if (!cv) return;
-      var data = monthly.map(valFn);
-      var datasets = [{
-        label: label, data: data, borderColor: color, backgroundColor: color + "22",
-        borderWidth: 2.5, fill: true, tension: 0.4, pointRadius: 4,
-        pointBackgroundColor: color, pointBorderColor: "#0f0f13", pointBorderWidth: 2, spanGaps: false
-      }];
-      if (refMean != null) {
-        datasets.push({ label: "Media", data: labels.map(function(){ return +refMean.toFixed(2); }),
-          borderColor: "rgba(255,255,255,0.35)", borderDash: [5,5], borderWidth: 1.5, pointRadius: 0, fill: false, tension: 0 });
-      }
-      charts[id] = new Chart(cv, {
+      var few = cfg.labels.length <= 14;
+      cfg.datasets.forEach(function(d){
+        var dots = few && !d.borderDash && !cfg.stacked;
+        d.cubicInterpolationMode = "monotone";   // la curva no se pasa de los valores reales
+        d.pointRadius = dots ? 2.5 : 0;
+        d.pointHoverRadius = d.pointRadius;
+        d.pointBorderWidth = 0;
+        d.pointBackgroundColor = function(c){ return c.dataset.borderColor; };
+        d.$base = { border: d.borderColor, bg: d.backgroundColor || "transparent", width: d.borderWidth };
+      });
+
+      var yAxis = { grid: { color: CD.grid }, border: { display: false },
+        ticks: { color: CD.color, font: { size: 11 }, maxTicksLimit: 7 } };
+      Object.keys(cfg.y || {}).forEach(function(k){ yAxis[k] = cfg.y[k]; });
+      if (cfg.percent) yAxis.ticks.callback = function(v){ return v + "%"; };
+
+      var chart = charts[id] = new Chart(cv, {
         type: "line",
-        data: { labels: labels, datasets: datasets },
+        data: { labels: cfg.labels, datasets: cfg.datasets },
         options: {
           responsive: true, maintainAspectRatio: false,
-          plugins: { legend: { display: refMean != null, labels: { color: CD.color, boxWidth: 12, font: { size: 11 } } },
-            tooltip: { backgroundColor: CD.tip, padding: 10 } },
-          scales: baseScales(yMin, yMax)
-        }
+          animation: { duration: 350 },
+          events: [],                            // la interacción es la de bindScrub
+          plugins: { legend: { display: false }, tooltip: { enabled: false } },
+          scales: {
+            x: { grid: { display: false }, border: { color: CD.grid },
+              ticks: { color: CD.color, font: { size: 11 }, maxRotation: 0, autoSkip: true, autoSkipPadding: 12,
+                maxTicksLimit: 12,
+                callback: function(v){ var l = this.getLabelForValue(v); return cfg.tick ? cfg.tick(l) : l; } } },
+            y: yAxis
+          }
+        },
+        plugins: [{ id: "cursor", afterDatasetsDraw: drawCursor }]
       });
+      chart.$line = cfg;
+      chart.$sel = null;
+      buildReadout(chart, id);
+      applyHighlight(chart, id);
+      bindScrub(chart, cv);
     });
+  }
+
+  // Línea vertical y puntos en el momento seleccionado.
+  function drawCursor(chart) {
+    var i = chart.$sel;
+    if (i == null) return;
+    var ctx = chart.ctx, area = chart.chartArea, x = chart.scales.x.getPixelForValue(i);
+    ctx.save();
+    ctx.strokeStyle = "rgba(255,255,255,.45)";
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, area.top); ctx.lineTo(x, area.bottom); ctx.stroke();
+    chart.data.datasets.forEach(function(d, k){
+      var pt = chart.getDatasetMeta(k).data[i];
+      if (d.data[i] == null || !pt || d.borderDash || d.$off) return;
+      if (pt.y < area.top - 1 || pt.y > area.bottom + 1) return;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2);
+      ctx.fillStyle = fade(d.$base.border, 1); ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = "#1e1e28"; ctx.stroke();
+    });
+    ctx.restore();
+  }
+
+  function buildReadout(chart, id) {
+    var cfg = chart.$line, many = cfg.datasets.length > 1;
+    var el = chart.canvas.closest(".chart-view").querySelector(".readout");
+    el.innerHTML = '<div class="ro-head"><span class="ro-date"></span>' +
+      (many ? '<span class="ro-hint">Toca una para resaltarla</span>' : '') + '</div><div class="ro-chips"></div>';
+    var box = el.querySelector(".ro-chips");
+    chart.$chips = cfg.datasets.map(function(d){
+      var solid = fade(d.$base.border, 1);
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "ro-chip"; b.disabled = !many; b.title = d.label;
+      b.style.setProperty("--c", solid);
+      b.innerHTML = '<span class="ro-name"><i' + (d.borderDash ? ' class="dash"' : '') + ' style="background:' + d.$base.border +
+        ';border-color:' + solid + '"></i><span>' + escapeHtml(d.label) + '</span></span><span class="ro-val"></span>';
+      b.onclick = function(){
+        highlighted[id] = highlighted[id] === d.label ? null : d.label;
+        applyHighlight(chart, id);
+      };
+      box.appendChild(b);
+      return b;
+    });
+    chart.$date = el.querySelector(".ro-date");
+    updateReadout(chart);
+  }
+
+  // Sin nada seleccionado, las fichas muestran el último periodo con datos.
+  function updateReadout(chart) {
+    var cfg = chart.$line, i = chart.$sel;
+    if (i == null) {
+      for (i = cfg.labels.length - 1; i > 0; i--) {
+        if (cfg.datasets.some(function(d){ return !d.borderDash && d.data[i] != null; })) break;
+      }
+    }
+    chart.$date.textContent = cfg.titles[i];
+    cfg.datasets.forEach(function(d, k){
+      var v = d.data[i];
+      chart.$chips[k].querySelector(".ro-val").textContent = v == null ? "—" : cfg.fmt(v, d);
+    });
+  }
+
+  function applyHighlight(chart, id) {
+    var cfg = chart.$line, hl = highlighted[id];
+    if (!cfg.datasets.some(function(d){ return d.label === hl; })) hl = null;
+    cfg.datasets.forEach(function(d, k){
+      var on = d.label === hl;
+      d.$off = hl != null && !on;
+      d.borderColor = d.$off ? fade(d.$base.border, .16) : (on ? fade(d.$base.border, 1) : d.$base.border);
+      d.backgroundColor = d.$off && d.$base.bg !== "transparent" ? fade(d.$base.bg, cfg.stacked ? .1 : .02) : d.$base.bg;
+      d.borderWidth = on ? Math.max(3, d.$base.width) : d.$base.width;
+      if (!cfg.stacked) d.order = on ? 0 : 1;    // la resaltada, por delante (en apilados cambiaría el orden)
+      chart.$chips[k].classList.toggle("on", on);
+      chart.$chips[k].classList.toggle("off", d.$off);
+      chart.$chips[k].setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    // Dos veces a propósito: Chart.js reutiliza las opciones de los puntos y con
+    // una sola pasada se quedan con el color anterior.
+    chart.update("none");
+    chart.update("none");
+  }
+
+  // Deslizar en horizontal recorre el gráfico; en vertical, la página se mueve igual.
+  function bindScrub(chart, cv) {
+    var pending = null;
+    cv.classList.add("scrub");
+    function select(ev) {
+      var rect = cv.getBoundingClientRect();
+      var x = modalOpen && modalOpen.rotated ? ev.clientY - rect.top : ev.clientX - rect.left;
+      var i = Math.round(chart.scales.x.getValueForPixel(x));
+      i = Math.max(0, Math.min(chart.$line.labels.length - 1, i));
+      if (i === chart.$sel) return;
+      chart.$sel = i;
+      if (pending) return;
+      pending = requestAnimationFrame(function(){
+        pending = null;
+        if (!chart.ctx) return;                  // destruido mientras tanto
+        updateReadout(chart);
+        chart.draw();
+      });
+    }
+    cv.addEventListener("pointerdown", select);
+    cv.addEventListener("pointermove", select);
+    cv.addEventListener("pointerleave", function(ev){
+      if (ev.pointerType !== "mouse" || !chart.ctx) return;  // con el dedo, la selección se queda
+      chart.$sel = null;
+      updateReadout(chart);
+      chart.draw();
+    });
+  }
+
+  function pct1(v) { return v.toFixed(1) + "%"; }
+
+  function pushLineChart(id, labels, monthly, valFn, label, color, yMin, yMax, refMean) {
+    var datasets = [{ label: label, data: monthly.map(valFn), borderColor: color, backgroundColor: color + "22", borderWidth: 2.5, fill: true }];
+    if (refMean != null) {
+      datasets.push({ label: "Media periodo", data: labels.map(function(){ return refMean; }),
+        borderColor: "rgba(255,255,255,0.35)", borderDash: [5,5], borderWidth: 1.5, fill: false });
+    }
+    var y = {};
+    if (yMin != null) y.min = yMin;
+    if (yMax != null) y.max = yMax;
+    pushLines(id, { labels: labels, titles: periodTitles, datasets: datasets, y: y, fmt: f3 });
   }
 
   function pushBarChart(id, labels, data, color, opts) {
@@ -1272,99 +1498,45 @@
   }
 
   function pushBalanceChart(id, labels, monthly) {
-    renderQueue.push(function(){
-      var cv = document.getElementById(id); if (!cv) return;
-      var mk = function(key){ return monthly.map(function(m){ return m ? +m[key].toFixed(1) : null; }); };
-      charts[id] = new Chart(cv, {
-        type: "line",
-        data: { labels: labels, datasets: [
-          { label: "Positivas", data: mk("posShare"), borderColor: "#6cbf8e", backgroundColor: "rgba(108,191,142,0.55)", fill: true, tension: 0.35, pointRadius: 2, borderWidth: 1.5 },
-          { label: "Neutras",   data: mk("neuShare"), borderColor: "#7a7a8c", backgroundColor: "rgba(122,122,140,0.45)", fill: true, tension: 0.35, pointRadius: 2, borderWidth: 1.5 },
-          { label: "Negativas", data: mk("negShare"), borderColor: "#bf6c6c", backgroundColor: "rgba(191,108,108,0.55)", fill: true, tension: 0.35, pointRadius: 2, borderWidth: 1.5 }
-        ] },
-        options: {
-          responsive: true, maintainAspectRatio: false,
-          interaction: { intersect: false, mode: "index" },
-          plugins: { legend: { display: true, labels: { color: CD.color, boxWidth: 12, font: { size: 11 } } },
-            tooltip: { backgroundColor: CD.tip, padding: 10, callbacks: { label: function(c){ return c.dataset.label + ": " + (c.parsed.y != null ? c.parsed.y + "%" : "-"); } } } },
-          scales: { x: baseScales().x, y: { stacked: true, min: 0, max: 100, grid: { color: CD.grid }, ticks: { color: CD.color, font: { size: 11 }, callback: function(v){ return v + "%"; } } } }
-        }
-      });
-    });
+    function area(label, key, color, bg, fill) {
+      return { label: label, data: monthly.map(function(m){ return m ? m[key] : null; }),
+        borderColor: color, backgroundColor: bg, fill: fill, borderWidth: 1.5 };
+    }
+    pushLines(id, { labels: labels, titles: periodTitles, stacked: true, percent: true, fmt: pct1,
+      y: { stacked: true, min: 0, max: 100 },
+      datasets: [
+        area("Positivas", "posShare", "#6cbf8e", "rgba(108,191,142,0.55)", "origin"),
+        area("Neutras",   "neuShare", "#7a7a8c", "rgba(122,122,140,0.45)", "-1"),
+        area("Negativas", "negShare", "#bf6c6c", "rgba(191,108,108,0.55)", "-1")
+      ] });
   }
 
   function pushMultiLine(id, labels, monthly, items, key, colorFn) {
-    renderQueue.push(function(){
-      var cv = document.getElementById(id); if (!cv) return;
-      var datasets = items.map(function(item){
-        var c = colorFn(item);
-        return {
-          label: item,
-          data: monthly.map(function(m){ return m ? +(m[key][item]||0).toFixed(1) : null; }),
-          borderColor: c, backgroundColor: c + "22",
-          fill: false, tension: 0.35, borderWidth: 2,
-          pointRadius: 2.5, pointHoverRadius: 5, pointBackgroundColor: c,
-          spanGaps: false
-        };
-      });
-      charts[id] = new Chart(cv, {
-        type: "line",
-        data: { labels: labels, datasets: datasets },
-        options: {
-          responsive: true, maintainAspectRatio: false,
-          interaction: { intersect: false, mode: "index" },
-          plugins: { legend: { display: true, labels: { color: CD.color, boxWidth: 10, font: { size: 10 }, usePointStyle: true } },
-            tooltip: { backgroundColor: CD.tip, padding: 10, callbacks: { label: function(c){ return c.dataset.label + ": " + (c.parsed.y != null ? c.parsed.y + "%" : "-"); } } } },
-          scales: { x: baseScales().x, y: { min: 0, grid: { color: CD.grid }, ticks: { color: CD.color, font: { size: 11 }, callback: function(v){ return v + "%"; } } } }
-        }
-      });
-    });
+    pushLines(id, { labels: labels, titles: periodTitles, percent: true, fmt: pct1, y: { min: 0 },
+      datasets: items.map(function(item){
+        return { label: item, data: monthly.map(function(m){ return m ? (m[key][item] || 0) : null; }),
+          borderColor: colorFn(item), fill: false, borderWidth: 2 };
+      }) });
   }
 
   function pushDensityChart(id, labels, monthly) {
-    renderQueue.push(function(){
-      var cv = document.getElementById(id); if (!cv) return;
-      charts[id] = new Chart(cv, {
-        type: "line",
-        data: { labels: labels, datasets: [
-          { label: "Emociones/día", data: monthly.map(function(m){ return m ? +m.emoDensity.toFixed(2) : null; }), borderColor: "#b56c8e", backgroundColor: "#b56c8e22", fill: false, tension: 0.4, pointRadius: 3, borderWidth: 2.5, spanGaps: false },
-          { label: "Actividades/día", data: monthly.map(function(m){ return m ? +m.actDensity.toFixed(2) : null; }), borderColor: "#6cbf8e", backgroundColor: "#6cbf8e22", fill: false, tension: 0.4, pointRadius: 3, borderWidth: 2.5, spanGaps: false }
-        ] },
-        options: {
-          responsive: true, maintainAspectRatio: false,
-          plugins: { legend: { display: true, labels: { color: CD.color, boxWidth: 12, font: { size: 11 } } },
-            tooltip: { backgroundColor: CD.tip, padding: 10 } },
-          // Sin min/max: el eje se ajusta solo a los datos del rango.
-          scales: baseScales(null, null)
-        }
-      });
-    });
+    // Sin min/max: el eje se ajusta solo a los datos del rango.
+    pushLines(id, { labels: labels, titles: periodTitles, fmt: f2,
+      datasets: [
+        { label: "Emociones/día",   data: monthly.map(function(m){ return m ? m.emoDensity : null; }), borderColor: "#b56c8e", fill: false, borderWidth: 2.5 },
+        { label: "Actividades/día", data: monthly.map(function(m){ return m ? m.actDensity : null; }), borderColor: "#6cbf8e", fill: false, borderWidth: 2.5 }
+      ] });
   }
 
   function pushYearsChart(id, years) {
-    renderQueue.push(function(){
-      var cv = document.getElementById(id); if (!cv) return;
-      var datasets = years.map(function(y, i){
-        var c = PALETTE[i % PALETTE.length];
-        var data = [];
-        for (var m = 0; m < 12; m++) {
+    pushLines(id, { labels: MONTHS, titles: MONTHS_FULL, fmt: f2, y: { min: 4.5, max: 6 },
+      datasets: years.map(function(y, i){
+        var data = MONTHS.map(function(_, m){
           var sub = allEntries.filter(function(e){ return e.date.startsWith(y + "-" + pad2(m+1)); });
-          data.push(sub.length ? +mean(sub.map(function(e){ return e.score||0; })).toFixed(2) : null);
-        }
-        return { label: y, data: data, borderColor: c, backgroundColor: c + "22", fill: false, tension: 0.4, pointRadius: 3, borderWidth: 2.5, spanGaps: true };
-      });
-      charts[id] = new Chart(cv, {
-        type: "line",
-        data: { labels: MONTHS, datasets: datasets },
-        options: {
-          responsive: true, maintainAspectRatio: false,
-          interaction: { intersect: false, mode: "index" },
-          plugins: { legend: { display: true, labels: { color: CD.color, boxWidth: 12, font: { size: 11 } } },
-            tooltip: { backgroundColor: CD.tip, padding: 10 } },
-          scales: baseScales(4.5, 6)
-        }
-      });
-    });
+          return sub.length ? mean(sub.map(function(e){ return e.score||0; })) : null;
+        });
+        return { label: y, data: data, borderColor: PALETTE[i % PALETTE.length], fill: false, borderWidth: 2.5, spanGaps: true };
+      }) });
   }
 
   // ── DAILY SECTION ──────────────────────────────────────
@@ -1372,31 +1544,26 @@
     var wrap = document.createElement("div");
     wrap.appendChild(sectionHead("Evolución diaria del ánimo", "Cada punto es un día. La línea gruesa es la media móvil de 7 registros; la discontinua, la media del periodo."));
     wrap.appendChild(chartCard("chartDaily", "Ánimo diario · media móvil 7", "chart-wrap-lg"));
-    renderQueue.push(function(){
-      var cv = document.getElementById("chartDaily"); if (!cv) return;
-      var sorted = entries.slice().sort(function(a,b){ return a.date.localeCompare(b.date); });
-      var labels = sorted.map(function(e){ return e.date; });
-      var scores = sorted.map(function(e){ return e.score || 0; });
-      var ma = scores.map(function(_, i){
-        var s = Math.max(0, i - 6);
-        return +mean(scores.slice(s, i + 1)).toFixed(2);
-      });
-      charts["chartDaily"] = new Chart(cv, {
-        type: "line",
-        data: { labels: labels, datasets: [
-          { label: "Ánimo diario", data: scores, borderColor: "rgba(200,181,96,0.35)", backgroundColor: "rgba(200,181,96,0.08)", fill: true, tension: 0.25, pointRadius: labels.length > 120 ? 0 : 2, pointBackgroundColor: "#c8b560", borderWidth: 1 },
-          { label: "Media móvil (7)", data: ma, borderColor: "#c8b560", borderWidth: 2.5, pointRadius: 0, fill: false, tension: 0.35 },
-          { label: "Media periodo", data: labels.map(function(){ return +refMean.toFixed(2); }), borderColor: "rgba(255,255,255,0.35)", borderDash: [5,5], borderWidth: 1.5, pointRadius: 0, fill: false }
-        ] },
-        options: {
-          responsive: true, maintainAspectRatio: false,
-          interaction: { intersect: false, mode: "index" },
-          plugins: { legend: { display: true, labels: { color: CD.color, boxWidth: 12, font: { size: 11 } } },
-            tooltip: { backgroundColor: CD.tip, padding: 10 } },
-          scales: { x: { grid: { color: CD.grid }, ticks: { color: CD.color, font: { size: 10 }, maxRotation: 60, autoSkip: true, maxTicksLimit: 14 } },
-                    y: { min: 4, max: 7, grid: { color: CD.grid }, ticks: { color: CD.color, font: { size: 11 } } } }
-        }
-      });
+    var sorted = entries.slice().sort(function(a,b){ return a.date.localeCompare(b.date); });
+    var scores = sorted.map(function(e){ return e.score || 0; });
+    var long = sorted.length > 400;
+    pushLines("chartDaily", {
+      labels: sorted.map(function(e){ return e.date.slice(0,10); }),
+      titles: sorted.map(function(e){
+        var d = parseDate(e.date);
+        return WEEKDAYS[weekdayIdx(e.date)] + " " + d.getDate() + " " + MONTHS[d.getMonth()].toLowerCase() + " " + d.getFullYear();
+      }),
+      tick: function(ds){
+        var d = parseDate(ds), m = MONTHS[d.getMonth()];
+        return long ? m + "'" + ds.slice(2,4) : d.getDate() + " " + m.toLowerCase();
+      },
+      fmt: function(v, d){ return d.label === "Ánimo diario" ? f1(v) : f2(v); },
+      y: { min: 4, max: 7 },
+      datasets: [
+        { label: "Ánimo diario", data: scores, borderColor: "rgba(200,181,96,0.35)", backgroundColor: "rgba(200,181,96,0.08)", fill: true, borderWidth: 1 },
+        { label: "Media móvil (7)", data: scores.map(function(_, i){ return mean(scores.slice(Math.max(0, i - 6), i + 1)); }), borderColor: "#c8b560", fill: false, borderWidth: 2.5 },
+        { label: "Media periodo", data: scores.map(function(){ return refMean; }), borderColor: "rgba(255,255,255,0.35)", borderDash: [5,5], fill: false, borderWidth: 1.5 }
+      ]
     });
     return wrap;
   }
