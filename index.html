@@ -297,7 +297,7 @@
   <div class="chart-modal-head">
     <div class="chart-modal-title" id="chartModalTitle"></div>
     <div class="chart-modal-tools">
-      <span class="chart-modal-hint" id="chartZoomHint">Dos dedos: zoom y mover</span>
+      <span class="chart-modal-hint" id="chartZoomHint">Pellizca para hacer zoom</span>
       <button class="chart-modal-close" id="chartZoomReset" hidden>↺ Quitar zoom</button>
       <button class="chart-modal-close" id="chartModalClose">Cerrar ✕</button>
     </div>
@@ -1335,20 +1335,16 @@
   }
 
   // ── ZOOM (sólo con el gráfico ampliado) ──
-  // view = { x: [min, max], y: [min, max] }
-  function setZoom(chart, view) {
-    var cfg = chart.$line, sc = chart.options.scales;
-    function clamp(r, full, minSpan) {
-      var total = full[1] - full[0], span = Math.min(total, Math.max(Math.min(minSpan, total), r[1] - r[0]));
-      var lo = (r[0] + r[1] - span) / 2;
-      lo = Math.max(full[0], Math.min(full[1] - span, lo));
-      return [lo, lo + span];
-    }
-    var yFull = chart.$yFull || (chart.$yFull = [chart.scales.y.min, chart.scales.y.max]);
-    var x = clamp(view.x, cfg.xFull, 3), y = clamp(view.y, yFull, (yFull[1] - yFull[0]) / 20);
-    sc.x.min = x[0]; sc.x.max = x[1];
-    sc.y.min = y[0]; sc.y.max = y[1];
-    chart.$zoomed = x[1] - x[0] < (cfg.xFull[1] - cfg.xFull[0]) * 0.999 || y[1] - y[0] < (yFull[1] - yFull[0]) * 0.999;
+  // Muestra sólo el tramo [min, max] del tiempo. El eje Y no cambia nunca: se fija
+  // al del gráfico completo, que si no Chart.js lo ajustaría a lo visible.
+  function setZoom(chart, min, max) {
+    var full = chart.$line.xFull, sc = chart.options.scales, total = full[1] - full[0];
+    if (!chart.$yFull) chart.$yFull = [chart.scales.y.min, chart.scales.y.max];
+    var span = Math.min(total, Math.max(Math.min(3, total), max - min));
+    var lo = Math.max(full[0], Math.min(full[1] - span, (min + max - span) / 2));
+    sc.x.min = lo; sc.x.max = lo + span;
+    sc.y.min = chart.$yFull[0]; sc.y.max = chart.$yFull[1];
+    chart.$zoomed = span < total * 0.999;
     showZoomTools(chart);
   }
 
@@ -1366,10 +1362,10 @@
     document.getElementById("chartZoomReset").hidden = !line || !chart.$zoomed;
   }
 
-  // Zoom con el trackpad: factor > 1 acerca, en torno al punto x (px).
+  // factor > 1 acerca, dejando quieto el punto x (px).
   function zoomAround(chart, factor, px) {
-    var x = chart.scales.x, y = chart.scales.y, v = x.getValueForPixel(px);
-    setZoom(chart, { x: [v - (v - x.min) / factor, v + (x.max - v) / factor], y: [y.min, y.max] });
+    var x = chart.scales.x, v = x.getValueForPixel(px);
+    setZoom(chart, v - (v - x.min) / factor, v + (x.max - v) / factor);
     refresh(chart);
   }
 
@@ -1460,12 +1456,12 @@
     refresh(chart, true);
   }
 
-  // Un dedo recorre el gráfico (en vertical, la página se mueve igual). Con el
-  // gráfico ampliado, dos dedos hacen zoom y lo desplazan: lo que hay bajo cada
-  // dedo se queda bajo él. Dedos en horizontal → sólo el tiempo; en vertical →
-  // sólo la escala; en diagonal → ambos.
+  // Un dedo recorre el gráfico y enseña los valores (en vertical, la página se
+  // mueve igual). Con el gráfico ampliado se comporta como una foto: pellizcar
+  // hace zoom, y ya con zoom un dedo lo arrastra, un toque enseña los valores y
+  // un doble toque lo acerca o lo devuelve al completo.
   function bindScrub(chart, cv) {
-    var queued = false, fingers = {}, pinch = null, blocked = false;
+    var queued = false, fingers = {}, pinch = null, drag = null, blocked = false, lastTap = null, down = null;
     cv.classList.add("scrub");
 
     function local(ev) {                         // coordenadas del gráfico, girado o no
@@ -1490,38 +1486,42 @@
     }
 
     function startPinch(a, b) {
-      var x = chart.scales.x, y = chart.scales.y, dx = Math.abs(a.x - b.x), dy = Math.abs(a.y - b.y);
-      pinch = {
-        x: dx * 2 >= dy ? [x.getValueForPixel(a.x), x.getValueForPixel(b.x)] : null,
-        y: dy * 2 >= dx ? [y.getValueForPixel(a.y), y.getValueForPixel(b.y)] : null
-      };
+      var x = chart.scales.x;
+      pinch = { dist: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), span: x.max - x.min,
+                value: x.getValueForPixel((a.x + b.x) / 2) };
     }
-    // Rango del eje que deja los valores v[0], v[1] en los píxeles p0, p1.
-    function solve(v, p0, p1, from, to) {
-      if (Math.abs(p1 - p0) < 12 || (p1 - p0) * (v[1] - v[0]) * (to - from) <= 0) return null;
-      var k = (v[1] - v[0]) / (p1 - p0);
-      return [v[0] + (from - p0) * k, v[0] + (to - p0) * k];
+    // Coloca el valor v en el píxel px, con el tramo visible que se pida.
+    function place(v, px, span) {
+      var area = chart.chartArea, min = v - (px - area.left) / (area.right - area.left) * span;
+      setZoom(chart, min, min + span);
+      refresh(chart);
     }
     function movePinch() {
       var ids = Object.keys(fingers);
       if (!pinch || ids.length !== 2) return;
-      var a = fingers[ids[0]], b = fingers[ids[1]], s = chart.scales, area = chart.chartArea;
-      setZoom(chart, {
-        x: pinch.x && solve(pinch.x, a.x, b.x, area.left, area.right) || [s.x.min, s.x.max],
-        y: pinch.y && solve(pinch.y, a.y, b.y, area.bottom, area.top) || [s.y.min, s.y.max]
-      });
-      refresh(chart);
+      var a = fingers[ids[0]], b = fingers[ids[1]];
+      place(pinch.value, (a.x + b.x) / 2, pinch.span * pinch.dist / Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)));
+    }
+    function doubleTap(p, time) {
+      var twice = lastTap && time - lastTap.time < 320 && Math.hypot(p.x - lastTap.x, p.y - lastTap.y) < 30;
+      lastTap = twice ? null : { x: p.x, y: p.y, time: time };
+      return twice;
     }
 
     cv.addEventListener("pointerdown", function(ev){
       var p = local(ev);
+      down = p;
       if (ev.pointerType === "touch") {
         fingers[ev.pointerId] = p;
         var ids = Object.keys(fingers);
         if (ids.length > 1) {
           blocked = true;                        // hasta levantar todos los dedos no se vuelve a seleccionar
-          pinch = null;
+          pinch = drag = lastTap = null;
           if (ids.length === 2 && inModal()) startPinch(fingers[ids[0]], fingers[ids[1]]);
+          return;
+        }
+        if (inModal() && chart.$zoomed) {
+          drag = { x: p.x, y: p.y, value: chart.scales.x.getValueForPixel(p.x), moved: false };
           return;
         }
       }
@@ -1531,12 +1531,24 @@
       var p = local(ev);
       if (fingers[ev.pointerId]) fingers[ev.pointerId] = p;
       if (pinch) later(movePinch);
+      else if (drag) {
+        if (!drag.moved && Math.hypot(p.x - drag.x, p.y - drag.y) < 8) return;
+        drag.moved = true;
+        later(function(){ if (drag) place(drag.value, p.x, chart.scales.x.max - chart.scales.x.min); });
+      }
       else if (!blocked) select(p);
     });
     function lift(ev) {
       if (!fingers[ev.pointerId]) return;
       delete fingers[ev.pointerId];
       pinch = null;
+      var p = local(ev), start = down;
+      if (ev.type === "pointerup" && !blocked && inModal() && start && Math.hypot(p.x - start.x, p.y - start.y) < 8) {
+        if (doubleTap(p, ev.timeStamp)) {
+          if (chart.$zoomed) { resetZoom(chart); refresh(chart); } else zoomAround(chart, 3, p.x);
+        } else select(p);
+      }
+      drag = null;
       if (!Object.keys(fingers).length) blocked = false;
     }
     window.addEventListener("pointerup", lift);
@@ -1563,9 +1575,10 @@
       ev.preventDefault();
       if (ev.ctrlKey) { zoomAround(chart, Math.exp(-ev.deltaY * 0.01), local(ev).x); return; }
       if (!chart.$zoomed) return;
-      var x = chart.scales.x, y = chart.scales.y, w = chart.chartArea.right - chart.chartArea.left, h = chart.chartArea.bottom - chart.chartArea.top;
-      var mx = ev.deltaX / w * (x.max - x.min), my = -ev.deltaY / h * (y.max - y.min);
-      setZoom(chart, { x: [x.min + mx, x.max + mx], y: [y.min + my, y.max + my] });
+      var x = chart.scales.x;
+      var by = (Math.abs(ev.deltaX) > Math.abs(ev.deltaY) ? ev.deltaX : 0) / (chart.chartArea.right - chart.chartArea.left) * (x.max - x.min);
+      if (!by) return;
+      setZoom(chart, x.min + by, x.max + by);
       refresh(chart);
     }, { passive: false });
     // Safari avisa del pellizco del trackpad con eventos propios.
