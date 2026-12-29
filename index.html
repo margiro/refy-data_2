@@ -83,6 +83,72 @@
     .range-btn.active { background: var(--accent); color: #0f0f13; border-color: var(--accent); }
     .range-btn:hover:not(.active) { background: #2a2a36; color: var(--txt); }
 
+    /* ── PESTAÑAS ── */
+    .view-tabs { display: flex; gap: 4px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 3px; }
+    .view-tab { flex: 1; font-family: inherit; font-size: 13px; font-weight: 600; padding: 8px 14px; border: none; border-radius: 7px;
+      background: transparent; color: var(--muted); cursor: pointer; white-space: nowrap; }
+    .view-tab.active { background: rgba(200,181,96,.16); color: var(--accent); }
+
+    /* ── DÍAS ESPECIALES ── */
+    .sp-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+    .sp-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+    .sp-card.next { border-left: 3px solid var(--accent); }
+    .sp-card b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 21px; margin: 4px 0 3px; }
+    .sp-k { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+    .sp-card p { font-size: 12.5px; color: #a3a3b3; line-height: 1.45; }
+    .sp-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .sp-seg { display: flex; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 2px; }
+    .sp-seg button { font-family: inherit; font-size: 12px; font-weight: 600; padding: 7px 11px; border: none; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; }
+    .sp-seg button.active { background: rgba(255,255,255,.09); color: var(--txt); }
+    .sp-wrap { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; overflow-x: auto; }
+    .sp-table { border-collapse: separate; border-spacing: 2px; width: 100%; }
+    .sp-table th { padding: 6px 0; text-align: center; font-size: 11px; border: none; letter-spacing: 0; }
+    .sp-table td { padding: 0; border: none; background: none !important; }
+    .sp-table th:first-child, .sp-table td.sp-day { position: sticky; left: -8px; z-index: 2; background: var(--card) !important; }
+    .sp-day button { display: flex; align-items: center; gap: 7px; width: 100%; min-width: 118px; min-height: 36px; padding: 4px 6px 4px 8px; text-align: left; white-space: normal;
+      font-family: inherit; font-size: 12px; font-weight: 600; line-height: 1.2; color: var(--txt); background: none; border: none; cursor: pointer; }
+    .sp-day i { font-style: normal; font-size: 15px; width: 18px; text-align: center; flex-shrink: 0; }
+    .sp-cell { display: block; width: 100%; min-width: 34px; height: 36px; border: 1px solid transparent; border-radius: 6px; padding: 0; font-family: inherit; font-size: 12.5px; font-weight: 600;
+      font-variant-numeric: tabular-nums; color: var(--txt); background: rgba(255,255,255,.04); cursor: pointer; }
+    .sp-cell.none { color: var(--muted); font-weight: 400; background: none; }
+    .sp-cell.add { color: var(--accent); background: none; border: 1px dashed rgba(200,181,96,.45); }
+    .sp-cell.sel { border-color: var(--txt); }
+    .sp-avg { min-width: 46px; text-align: center; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .sp-foot td { padding: 8px 0 2px; text-align: center; font-size: 11.5px; color: #a3a3b3; font-variant-numeric: tabular-nums; }
+    .sp-foot td:first-child { text-align: left; padding-left: 8px; font-weight: 600; white-space: normal; position: sticky; left: -8px; background: var(--card) !important; }
+    .sp-foot + .sp-foot td { padding-top: 2px; }
+    .sp-legend { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 11px; color: var(--muted); }
+    .sp-legend i { width: 90px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, rgba(191,108,108,.9), rgba(255,255,255,.06), rgba(108,191,142,.9)); }
+    .sp-detail { position: sticky; left: 0; padding: 12px 4px 16px; white-space: normal; }
+    .sp-detail .chart-card { padding: 12px 10px; background: var(--surface); }
+    .sp-detail .chart-wrap { height: 190px; }
+    .sp-years { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .sp-year { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+    .sp-year-head { display: flex; align-items: center; gap: 10px; width: 100%; background: none; border: none; padding: 0; font-family: inherit; color: var(--txt); text-align: left; cursor: pointer; }
+    .sp-year-head:disabled { cursor: default; }
+    .sp-year-n { font-size: 12px; font-weight: 600; color: var(--muted); width: 32px; flex-shrink: 0; }
+    .sp-year-s { font-family: var(--font-display); font-size: 20px; width: 40px; flex-shrink: 0; }
+    .sp-year-t { flex: 1; min-width: 0; font-size: 13px; line-height: 1.35; }
+    .sp-year-t small { display: block; font-size: 11px; color: var(--muted); }
+    .sp-year-x { font-size: 13px; line-height: 1.55; color: #c9c8c2; margin-top: 9px; }
+    .sp-year-x + .sp-year-x { border-top: 1px solid var(--border); padding-top: 9px; }
+    .sp-year .chips { margin-top: 8px; }
+    .sp-date { display: flex; align-items: center; gap: 8px; margin-top: 9px; font-size: 12px; color: var(--muted); }
+    .sp-range { flex-wrap: wrap; }
+    .sp-range label { flex: 1 1 125px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .sp-range .sp-in { width: 100%; }
+    .sp-note { flex-basis: 100%; font-family: inherit; font-size: 11px; color: var(--muted); text-align: left; background: none; border: none; padding: 2px 0; }
+    button.sp-note { color: var(--accent); cursor: pointer; }
+    .sp-in { font-family: inherit; font-size: 16px; color: var(--txt); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; min-width: 0; color-scheme: dark; }
+    .sp-edit { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 14px; }
+    .sp-edit h4 { font-size: 13px; margin-bottom: 10px; }
+    .sp-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); }
+    .sp-row .icon { width: 46px; text-align: center; }
+    .sp-row .name { flex: 1 1 140px; }
+    .sp-row .rule { font-size: 12px; color: var(--muted); flex: 1 1 130px; }
+    .sp-x { font-family: inherit; font-size: 14px; color: var(--bad); background: none; border: 1px solid var(--border); border-radius: 8px; width: 38px; height: 38px; cursor: pointer; }
+    .sp-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
     /* ── EMPTY STATE ── */
     .empty-state {
       display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -268,6 +334,16 @@
       .rh-month { font-size: 22px; }
       td, th { padding: 8px 10px; }
       .rec-delta { display: block; margin-left: 0; }
+      .sp-cards { grid-template-columns: 1fr 1fr; }
+      .sp-card { padding: 12px; }
+      .sp-card.next { grid-column: 1 / -1; }
+      .sp-card:not(.next) b { font-size: 16px; line-height: 1.2; }
+      .sp-day button { min-width: 104px; padding: 4px 4px 4px 6px; font-size: 11.5px; }
+      .sp-cell { min-width: 29px; height: 34px; font-size: 12px; }
+      .sp-avg { min-width: 38px; font-size: 12px; }
+      .sp-foot td { font-size: 10.5px; }
+      .sp-bar .btn { flex: 1; }
+      .view-tabs { width: 100%; }
     }
   </style>
 </head>
@@ -279,6 +355,10 @@
     <p id="headerSub">Importa tu diario para empezar</p>
   </div>
   <div class="header-right">
+    <div class="view-tabs">
+      <button class="view-tab active" data-view="stats">Resumen</button>
+      <button class="view-tab" data-view="special">Días especiales</button>
+    </div>
     <div class="range-selector" id="rangeSelector"></div>
     <input type="file" id="fileInput" accept=".json">
     <button class="btn primary" onclick="document.getElementById('fileInput').click()">📂 Importar JSON</button>
@@ -344,6 +424,34 @@
   // Dos meses empatan cuando su valor es el mismo, no cuando lo parece al
   // redondear: comparamos el número real con una tolerancia de coma flotante.
   var TIE_EPS = 1e-9;
+  // ── Días especiales. El código sólo lleva los que valen para cualquiera: este
+  // repositorio es público, así que los personales (y sus fechas) se guardan en el
+  // navegador y se importan o exportan como un JSON aparte.
+  //   kind: "fixed"  → mismo día cada año (m, d)
+  //         "dates"  → una fecha distinta cada año (dates: { 2026: "2026-09-02" })
+  //         "blue"   → tercer lunes de enero
+  //         "easter" → media de los días libres de ese año. ranges: { 2026: [desde, hasta] }
+  //                    son las fechas puestas a mano; sin ellas se propone un tramo
+  //                    con spans: [{ from: año, a, b }], en días respecto a Pascua
+  //   past: notas de años que no están en el diario ({ 2019: 5 })
+  var SPECIAL_KEY = "journal-stats:special:v1";
+  var SPECIAL_DEFAULT = [
+    { id: "newyear",   icon: "🎆", name: "Año Nuevo",        kind: "fixed", m: 1,  d: 1 },
+    { id: "epiphany",  icon: "👑", name: "Reyes",            kind: "fixed", m: 1,  d: 6 },
+    { id: "blue",      icon: "🌧️", name: "Blue Monday",      kind: "blue" },
+    { id: "easter",    icon: "🐣", name: "Semana Santa",     kind: "easter", spans: [{ from: 0, a: -7, b: 0 }] },
+    { id: "yellow",    icon: "🌞", name: "Yellow Day",       kind: "fixed", m: 6,  d: 20 },
+    { id: "halloween", icon: "🎃", name: "Halloween",        kind: "fixed", m: 10, d: 31 },
+    { id: "saints",    icon: "🕯️", name: "Todos los Santos", kind: "fixed", m: 11, d: 1 },
+    { id: "xmaseve",   icon: "🌟", name: "Nochebuena",       kind: "fixed", m: 12, d: 24 },
+    { id: "xmas",      icon: "🎄", name: "Navidad",          kind: "fixed", m: 12, d: 25 },
+    { id: "boxing",    icon: "🎁", name: "San Esteban",      kind: "fixed", m: 12, d: 26 },
+    { id: "nye",       icon: "🥂", name: "Nochevieja",       kind: "fixed", m: 12, d: 31 }
+  ];
+  var currentView = "stats";   // "stats" | "special"
+  var specialDays = loadSpecial();
+  var sp = { mode: "score", sort: "calendar", open: null, year: null, editing: false };
+
   var EXPAND_ICON =
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
     'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
@@ -370,6 +478,13 @@
     reader.onload = function(ev) {
       try {
         var data = JSON.parse(ev.target.result);
+        if (data && data.type === "journal-special-days" && Array.isArray(data.days)) {
+          specialDays = cleanSpecial(data.days);
+          saveSpecial();
+          if (allEntries.length) setView("special");
+          else alert("Días especiales importados. Ahora importa el JSON del diario.");
+          return;
+        }
         if (!Array.isArray(data)) throw new Error("Formato inválido");
         allEntries = data.filter(function(en) { return en && typeof en.date === "string"; });
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(allEntries)); } catch(se) {}
@@ -379,6 +494,7 @@
       }
     };
     reader.readAsText(file);
+    e.target.value = "";                         // para poder reimportar el mismo archivo
   });
 
   // ── AUTOLOAD ───────────────────────────────────────────
@@ -403,6 +519,16 @@
     renderRangeSelector(years);
     render();
   }
+
+  function setView(name) {
+    currentView = name;
+    document.querySelectorAll(".view-tab").forEach(function(b){ b.classList.toggle("active", b.dataset.view === name); });
+    document.getElementById("rangeSelector").style.display = name === "stats" ? "" : "none";
+    if (allEntries.length) { render(); window.scrollTo(0, 0); }
+  }
+  document.querySelectorAll(".view-tab").forEach(function(b){
+    b.addEventListener("click", function(){ setView(b.dataset.view); });
+  });
 
   function getYears() {
     var ys = {};
@@ -678,6 +804,7 @@
     Object.keys(charts).forEach(function(k){ try { charts[k].destroy(); } catch(e){} });
     charts = {};
     renderQueue = [];
+    if (currentView === "special") { renderSpecial(); return; }
 
     var bounds  = rangeBounds(currentRange);
     var buckets = monthBuckets(currentRange, bounds);
@@ -1758,6 +1885,425 @@
     });
     return wrap;
   }
+
+  // ══ DÍAS ESPECIALES ════════════════════════════════════
+  function cleanSpecial(days) {
+    return days.filter(function(d){
+      return d && typeof d.id === "string" && typeof d.name === "string" && ["fixed","dates","blue","easter"].indexOf(d.kind) >= 0;
+    }).map(function(d){
+      if (d.kind === "dates" && !d.dates) d.dates = {};
+      if (d.kind === "easter" && !(d.spans && d.spans.length)) d.spans = [{ from: 0, a: -7, b: 0 }];
+      if (d.kind === "easter" && !d.ranges) d.ranges = {};
+      return d;
+    });
+  }
+  function loadSpecial() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(SPECIAL_KEY));
+      if (Array.isArray(raw)) return cleanSpecial(raw);
+    } catch(e) {}
+    return cleanSpecial(JSON.parse(JSON.stringify(SPECIAL_DEFAULT)));
+  }
+  function saveSpecial() {
+    try { localStorage.setItem(SPECIAL_KEY, JSON.stringify(specialDays)); }
+    catch(e) { alert("No se han podido guardar los días especiales: " + e.message); }
+  }
+  function exportSpecial() {
+    var blob = new Blob([JSON.stringify({ type: "journal-special-days", days: specialDays }, null, 2)], { type: "application/json" });
+    var a = document.createElement("a"), url = URL.createObjectURL(blob);
+    a.href = url; a.download = "dias_especiales.json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+  }
+
+  function easterSunday(y) {                     // algoritmo de Meeus
+    var a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4;
+    var g = Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+    var l = (32 + 2 * e + 2 * Math.floor(c / 4) - h - (c % 4)) % 7;
+    var n = h + l - 7 * Math.floor((a + 11 * h + 22 * l) / 451) + 114;
+    return new Date(y, Math.floor(n / 31) - 1, n % 31 + 1);
+  }
+  // Fechas ("YYYY-MM-DD") de un día especial en un año; [] si no se saben.
+  function specialDates(day, y) {
+    if (day.kind === "fixed") {
+      var f = new Date(y, day.m - 1, day.d);
+      return f.getMonth() === day.m - 1 ? [dateStr(f)] : [];     // 29 de febrero
+    }
+    if (day.kind === "dates") return day.dates[y] ? [day.dates[y]] : [];
+    if (day.kind === "blue") {
+      var first = new Date(y, 0, 1);
+      return [dateStr(new Date(y, 0, 1 + (8 - first.getDay()) % 7 + 14))];
+    }
+    var out = [], own = day.ranges && day.ranges[y];
+    if (own) {
+      for (var t = parseDate(own[0]), end = own[1]; dateStr(t) <= end && out.length < 60; t.setDate(t.getDate() + 1)) out.push(dateStr(t));
+      return out;
+    }
+    var e = easterSunday(y), span = day.spans[0];
+    day.spans.forEach(function(x){ if (x.from <= y && x.from >= span.from) span = x; });
+    for (var k = span.a; k <= span.b; k++) out.push(dateStr(new Date(e.getFullYear(), e.getMonth(), e.getDate() + k)));
+    return out;
+  }
+
+  function dayMonth(ds) { var d = parseDate(ds); return d.getDate() + " " + MONTHS[d.getMonth()].toLowerCase(); }
+  function datesLabel(ds) { return ds.length > 1 ? dayMonth(ds[0]) + " – " + dayMonth(ds[ds.length - 1]) : (ds.length ? dayMonth(ds[0]) : ""); }
+  function scoreTxt(v) { return Math.abs(v * 10 - Math.round(v * 10)) < 1e-6 ? f1(v) : f2(v); }
+  function signed(v, dec) { var t = Math.abs(v).toFixed(dec); return (+t === 0 ? "" : v > 0 ? "+" : "−") + t; }
+
+  function specialData() {
+    var today = dateStr(new Date()), byDate = {}, sums = {}, years = {};
+    allEntries.forEach(function(e){
+      var ds = e.date.slice(0,10), y = ds.slice(0,4);
+      byDate[ds] = e;
+      (sums[y] = sums[y] || []).push(e.score || 0);
+      years[y] = true;
+    });
+    years[today.slice(0,4)] = true;
+    specialDays.forEach(function(d){ Object.keys(d.past || {}).forEach(function(y){ years[y] = true; }); });
+    years = Object.keys(years).map(Number).sort(function(a,b){ return a - b; });
+    var yearMean = {};
+    Object.keys(sums).forEach(function(y){ yearMean[y] = mean(sums[y]); });
+
+    var rows = specialDays.map(function(day){
+      var cells = {}, scores = [], deltas = [];
+      years.forEach(function(y){
+        var dates = specialDates(day, y), c = { dates: dates, state: "missing" };
+        var entries = dates.map(function(d){ return byDate[d]; }).filter(Boolean);
+        if (entries.length && dates[dates.length - 1] <= today) {
+          c.state = "ok"; c.entries = entries;
+          c.score = mean(entries.map(function(e){ return e.score || 0; }));
+          c.delta = c.score - yearMean[y];
+        } else if (day.past && day.past[y] != null) { c.state = "past"; c.score = day.past[y]; }
+        else if (!dates.length && day.kind === "dates" && (sums[y] || y >= +today.slice(0,4))) c.state = "nodate";
+        else if (dates.length && dates[dates.length - 1] >= today) c.state = "future";
+        if (c.score != null) scores.push(c.score);
+        if (c.delta != null) deltas.push(c.delta);
+        cells[y] = c;
+      });
+      var ref = specialDates(day, years[years.length - 1])[0];
+      if (!ref && day.kind === "dates") { var k = Object.keys(day.dates).sort(); ref = k.length ? day.dates[k[k.length - 1]] : null; }
+      return { day: day, cells: cells, order: ref ? ref.slice(5) : "99",
+        avg: scores.length ? mean(scores) : null, delta: deltas.length ? mean(deltas) : null, n: deltas.length };
+    });
+    return { rows: rows, years: years, yearMean: yearMean, today: today, byDate: byDate };
+  }
+
+  function deltaColor(d) {
+    var t = Math.min(1, Math.abs(d) / 0.8);
+    return "rgba(" + (d >= 0 ? "108,191,142" : "191,108,108") + "," + (0.06 + 0.74 * t).toFixed(2) + ")";
+  }
+
+  function renderSpecial() {
+    var data = specialData(), content = document.getElementById("appContent");
+    var oldWrap = content.querySelector(".sp-wrap"), keepX = oldWrap && oldWrap.scrollLeft + oldWrap.clientWidth < oldWrap.scrollWidth - 4 ? oldWrap.scrollLeft : null;
+    content.innerHTML = "";
+    var main = document.createElement("div");
+    main.className = "main";
+    main.appendChild(specialCards(data));
+
+    var sec = document.createElement("div");
+    sec.appendChild(sectionHead("Tus días especiales, año a año",
+      "El color compara cada día con la media de ese mismo año: verde, mejor que un día normal; rojo, peor. Toca una fila para ver su evolución y lo que escribiste."));
+    sec.appendChild(specialBar());
+    if (sp.editing) sec.appendChild(specialEditor());
+    var wrap = specialTable(data);
+    sec.appendChild(wrap);
+    var legend = document.createElement("div");
+    legend.className = "sp-legend";
+    legend.innerHTML = "peor<i></i>mejor que la media de su año";
+    sec.appendChild(legend);
+    main.appendChild(sec);
+    content.appendChild(main);
+
+    wrap.scrollLeft = keepX != null ? keepX : wrap.scrollWidth;   // de entrada, los años recientes
+    var det = wrap.querySelector(".sp-detail");
+    if (det) det.style.width = (wrap.clientWidth - 20) + "px";
+    var queue = renderQueue; renderQueue = [];
+    queue.forEach(function(fn){ fn(); });
+  }
+
+  function specialCards(data) {
+    var box = document.createElement("div");
+    box.className = "sp-cards";
+    function card(cls, k, title, text) {
+      box.insertAdjacentHTML("beforeend", '<div class="sp-card ' + cls + '"><span class="sp-k">' + k + '</span><b>' + escapeHtml(title) + '</b><p>' + escapeHtml(text) + '</p></div>');
+    }
+    // Próximo (o el de hoy)
+    var y0 = +data.today.slice(0,4), next = null;
+    data.rows.forEach(function(r){
+      [y0, y0 + 1].forEach(function(y){
+        var ds = specialDates(r.day, y);
+        if (ds.length && ds[ds.length - 1] >= data.today && (!next || ds[0] < next.dates[0])) next = { row: r, dates: ds, y: y };
+      });
+    });
+    if (next) {
+      var left = Math.round((parseDate(next.dates[0]) - parseDate(data.today)) / 86400000);
+      var when = left <= 0 ? "Hoy" : left === 1 ? "Mañana" : "En " + left + " días";
+      var last = null;
+      data.years.forEach(function(y){ var c = next.row.cells[y]; if (y < next.y && c.score != null) last = { y: y, c: c }; });
+      card("next", "Próximo · " + when, next.row.day.icon + " " + next.row.day.name,
+        datesLabel(next.dates) + (last ? ". En " + last.y + ": " + scoreTxt(last.c.score) +
+          (last.c.entries && last.c.entries.length === 1 && last.c.entries[0].title ? " · " + last.c.entries[0].title.trim() : "") : ""));
+    }
+    var ranked = data.rows.filter(function(r){ return r.n >= 2; }).sort(function(a,b){ return b.delta - a.delta; });
+    if (ranked.length > 1) {
+      var top = ranked[0], low = ranked[ranked.length - 1];
+      card("", "El que mejor te sienta", top.day.icon + " " + top.day.name, signed(top.delta, 2) + " de media sobre un día normal (" + top.n + " años)");
+      card("", "El más flojo", low.day.icon + " " + low.day.name, signed(low.delta, 2) + " de media sobre un día normal (" + low.n + " años)");
+    }
+    return box;
+  }
+
+  function specialBar() {
+    var bar = document.createElement("div");
+    bar.className = "sp-bar";
+    function seg(key, opts) {
+      var el = document.createElement("div");
+      el.className = "sp-seg";
+      opts.forEach(function(o){
+        var b = document.createElement("button");
+        b.textContent = o[1];
+        b.className = sp[key] === o[0] ? "active" : "";
+        b.onclick = function(){ sp[key] = o[0]; render(); };
+        el.appendChild(b);
+      });
+      bar.appendChild(el);
+    }
+    seg("mode", [["score", "Nota"], ["delta", "Vs. su año"]]);
+    seg("sort", [["calendar", "Calendario"], ["best", "Mejores"]]);
+    var ed = document.createElement("button");
+    ed.className = "btn"; ed.textContent = sp.editing ? "Listo" : "✏️ Editar días";
+    ed.onclick = function(){ sp.editing = !sp.editing; render(); };
+    bar.appendChild(ed);
+    return bar;
+  }
+
+  function specialTable(data) {
+    var wrap = document.createElement("div");
+    wrap.className = "sp-wrap";
+    var rows = data.rows.slice().sort(sp.sort === "best"
+      ? function(a,b){ return (b.delta == null ? -9 : b.delta) - (a.delta == null ? -9 : a.delta); }
+      : function(a,b){ return a.order < b.order ? -1 : a.order > b.order ? 1 : 0; });
+    var html = '<table class="sp-table"><thead><tr><th></th>' +
+      data.years.map(function(y){ return "<th>" + (window.innerWidth <= 600 ? "’" + String(y).slice(2) : y) + "</th>"; }).join("") + "<th>Media</th></tr></thead><tbody>";
+    rows.forEach(function(r){
+      var open = sp.open === r.day.id;
+      html += '<tr data-id="' + escapeHtml(r.day.id) + '"><td class="sp-day"><button aria-expanded="' + open + '"><i>' + escapeHtml(r.day.icon || "•") + '</i>' + escapeHtml(r.day.name) + '</button></td>';
+      data.years.forEach(function(y){
+        var c = r.cells[y], cls = "sp-cell", style = "", txt = "";
+        if (c.state === "ok") { style = ' style="background:' + deltaColor(c.delta) + '"'; txt = sp.mode === "delta" ? signed(c.delta, 1) : f1(c.score); }
+        else if (c.state === "past") txt = sp.mode === "delta" ? "" : f1(c.score);
+        else if (c.state === "nodate") { cls += " add"; txt = "+"; }
+        else { cls += " none"; txt = c.state === "future" ? "·" : "–"; }
+        if (open && sp.year === y) cls += " sel";
+        var tip = c.state === "nodate" ? "Poner la fecha de " + y : r.day.name + " " + y + (c.dates.length ? " · " + datesLabel(c.dates) : "");
+        html += '<td><button class="' + cls + '"' + style + ' data-y="' + y + '" title="' + escapeHtml(tip) + '" aria-label="' + escapeHtml(tip + (txt ? ": " + txt : "")) + '">' + txt + "</button></td>";
+      });
+      var avg = sp.mode === "delta" ? (r.delta == null ? "–" : signed(r.delta, 2)) : (r.avg == null ? "–" : f2(r.avg));
+      html += '<td class="sp-avg"' + (sp.mode === "delta" && r.delta != null ? ' style="color:' + (r.delta >= 0 ? "var(--good)" : "var(--bad)") + '"' : "") + ">" + avg + "</td></tr>";
+      if (open) html += '<tr class="sp-open"><td colspan="' + (data.years.length + 2) + '"></td></tr>';
+    });
+    function foot(label, fn) {
+      return '<tr class="sp-foot"><td>' + label + "</td>" + data.years.map(function(y){ var v = fn(y); return "<td>" + (v == null ? "–" : f2(v)) + "</td>"; }).join("") + "<td></td></tr>";
+    }
+    html += foot("Media especiales", function(y){
+      var v = rows.map(function(r){ return r.cells[y].score; }).filter(function(x){ return x != null; });
+      return v.length ? mean(v) : null;
+    }) + foot("Media del año", function(y){ return data.yearMean[y]; });
+    wrap.innerHTML = html + "</tbody></table>";
+
+    var openRow = rows.filter(function(r){ return r.day.id === sp.open; })[0];
+    if (openRow) wrap.querySelector(".sp-open td").appendChild(specialDetail(openRow, data));
+
+    wrap.querySelectorAll("tr[data-id] button").forEach(function(b){
+      b.onclick = function(){
+        var id = b.closest("tr").dataset.id, y = b.dataset.y ? +b.dataset.y : null;
+        var same = sp.open === id && (y == null || sp.year === y);
+        sp.open = same ? null : id;
+        sp.year = same ? null : y;
+        render();
+        var row = document.querySelector('.sp-open');
+        if (row) row.previousElementSibling.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      };
+    });
+    return wrap;
+  }
+
+  // Ficha de un día: evolución frente a la media de cada año y qué pasó cada vez.
+  function specialDetail(r, data) {
+    var el = document.createElement("div");
+    el.className = "sp-detail";
+    var ys = data.years.filter(function(y){ return r.cells[y].score != null; });
+    if (ys.length > 1) {
+      el.appendChild(chartCard("chartSpecial", r.day.name + " frente a la media del año"));
+      var means = ys.map(function(y){ return data.yearMean[y] == null ? null : data.yearMean[y]; });
+      pushLines("chartSpecial", {
+        labels: ys.map(String), titles: ys.map(String), fmt: scoreTxt, y: { suggestedMin: 4, suggestedMax: 6 },
+        datasets: [
+          { label: r.day.name, data: ys.map(function(y){ return r.cells[y].score; }), borderColor: "#c8b560", fill: false, borderWidth: 2.5 },
+          { label: "Media del año", data: means.map(function(v){ return v == null ? null : +v.toFixed(2); }), borderColor: "rgba(255,255,255,0.35)", borderDash: [5,5], fill: false, borderWidth: 1.5 }
+        ]
+      });
+    }
+    var list = document.createElement("div");
+    list.className = "sp-years";
+    data.years.slice().reverse().forEach(function(y){
+      var c = r.cells[y];
+      var editable = r.day.kind === "dates" || r.day.kind === "easter";
+      if (c.score == null && (editable ? data.yearMean[y] == null && y < +data.today.slice(0,4) : sp.year !== y)) return;
+      if (c.state === "future" && !editable) return;
+      var item = document.createElement("div"), open = sp.year === y;
+      item.className = "sp-year";
+      var one = c.entries && c.entries.length === 1 ? c.entries[0] : null;
+      var title = c.state === "past" ? "Nota apuntada aparte, sin entrada en el diario" : one ? (one.title || "Sin título") : c.entries ? c.entries.length + " días" :
+        c.state === "nodate" ? "Sin fecha" : c.state === "future" ? "Todavía no ha llegado" : "Sin entrada ese día";
+      item.innerHTML = '<button class="sp-year-head"' + (c.entries ? "" : " disabled") + '><span class="sp-year-n">' + y + '</span><span class="sp-year-s"' +
+        (c.delta != null ? ' style="color:' + (c.delta >= 0 ? "var(--good)" : "var(--bad)") + '"' : "") + ">" + (c.score == null ? "–" : scoreTxt(c.score)) + '</span><span class="sp-year-t">' + escapeHtml(title) +
+        "<small>" + escapeHtml(datesLabel(c.dates)) + (c.delta != null ? " · " + signed(c.delta, 2) + " vs. su año" : "") + "</small></span></button>";
+      if (c.entries) item.querySelector("button").onclick = function(){ sp.year = open ? null : y; render(); };
+      if (open && c.entries) c.entries.forEach(function(e){
+        var tags = (e.emotions || []).concat(e.activities || []);
+        item.insertAdjacentHTML("beforeend", '<div class="sp-year-x">' + (one ? "" : "<b>" + escapeHtml(dayMonth(e.date)) + " · " + f1(e.score || 0) + " · " + escapeHtml(e.title || "") + "</b><br>") + escapeHtml(e.text || "Sin texto") +
+          '<div class="chips">' + tags.map(function(t){ return '<span class="chip' + chipClass(t) + '">' + escapeHtml(t) + "</span>"; }).join("") + "</div></div>");
+      });
+      // Las fechas, sólo en el año abierto (o si aún no tiene entradas) y sobre el texto.
+      var editDates = c.state !== "past" && (open || !c.entries), body = item.children[1] || null;
+      if (r.day.kind === "dates" && editDates) {
+        var lab = document.createElement("label");
+        lab.className = "sp-date"; lab.textContent = "Fecha";
+        var inp = document.createElement("input");
+        inp.type = "date"; inp.className = "sp-in"; inp.min = y + "-01-01"; inp.max = y + "-12-31"; inp.value = r.day.dates[y] || "";
+        inp.onchange = function(){
+          if (inp.value && inp.value.slice(0,4) !== String(y)) { alert("La fecha tiene que ser de " + y + "."); inp.value = r.day.dates[y] || ""; return; }
+          if (inp.value) r.day.dates[y] = inp.value; else delete r.day.dates[y];
+          saveSpecial(); sp.year = y; render();
+        };
+        lab.appendChild(inp); item.insertBefore(lab, body);
+      }
+      if (r.day.kind === "easter" && editDates) item.insertBefore(rangeEditor(r.day, y, c.dates), body);
+      list.appendChild(item);
+    });
+    el.appendChild(list);
+    return el;
+  }
+
+  // Primer y último día libre de un año (Semana Santa).
+  function rangeEditor(day, y, dates) {
+    var box = document.createElement("div"), own = !!day.ranges[y];
+    var auto = specialDates({ kind: "easter", spans: day.spans }, y);
+    var same = dates[0] === auto[0] && dates[dates.length - 1] === auto[auto.length - 1];
+    box.className = "sp-date sp-range";
+    function field(label, value) {
+      var l = document.createElement("label"), i = document.createElement("input");
+      i.type = "date"; i.className = "sp-in"; i.min = y + "-01-01"; i.max = y + "-12-31"; i.value = value;
+      i.setAttribute("aria-label", label + " " + y);
+      l.textContent = label; l.appendChild(i); box.appendChild(l);
+      return i;
+    }
+    var from = field("Desde", dates[0]), to = field("Hasta", dates[dates.length - 1]);
+    function save(changed) {
+      if (!from.value || !to.value || from.value.slice(0,4) !== String(y) || to.value.slice(0,4) !== String(y)) {
+        alert("Pon las dos fechas, y que sean de " + y + "."); render(); return;
+      }
+      if (from.value > to.value) { if (changed === from) to.value = from.value; else from.value = to.value; }
+      day.ranges[y] = [from.value, to.value];
+      saveSpecial(); sp.year = y; render();
+    }
+    from.onchange = function(){ save(from); };
+    to.onchange = function(){ save(to); };
+    if (own && same) return box;
+    var note = document.createElement(own ? "button" : "span");
+    note.className = "sp-note";
+    note.textContent = own ? "Volver a las fechas propuestas" : "Fechas propuestas: cámbialas si tus días libres fueron otros";
+    if (own) note.onclick = function(){ delete day.ranges[y]; saveSpecial(); render(); };
+    box.appendChild(note);
+    return box;
+  }
+
+  // Selector de día y mes.
+  function dayPicker(d, m, onchange) {
+    var box = document.createElement("span"), sd = document.createElement("select"), sm = document.createElement("select");
+    box.style.cssText = "display:inline-flex;gap:5px";
+    for (var i = 1; i <= 31; i++) sd.add(new Option(i, i));
+    MONTHS.forEach(function(n, k){ sm.add(new Option(n, k + 1)); });
+    sd.value = d; sm.value = m; sd.className = sm.className = "sp-in";
+    function ch() {
+      var max = new Date(2024, +sm.value, 0).getDate();          // 2024: admite el 29 de febrero
+      if (+sd.value > max) sd.value = max;
+      onchange(+sd.value, +sm.value);
+    }
+    sd.onchange = sm.onchange = ch;
+    box.appendChild(sd); box.appendChild(sm);
+    return box;
+  }
+
+  function specialEditor() {
+    var box = document.createElement("div");
+    box.className = "sp-edit";
+    box.innerHTML = "<h4>Tus días</h4>";
+    function input(cls, value, label, onchange) {
+      var i = document.createElement("input");
+      i.className = "sp-in " + cls; i.value = value; i.setAttribute("aria-label", label);
+      i.onchange = function(){ onchange(i.value.trim(), i); };
+      return i;
+    }
+    specialDays.forEach(function(day){
+      var row = document.createElement("div");
+      row.className = "sp-row";
+      row.appendChild(input("icon", day.icon || "", "Icono", function(v){ day.icon = v; saveSpecial(); render(); }));
+      row.appendChild(input("name", day.name, "Nombre", function(v, i){ if (!v) { i.value = day.name; return; } day.name = v; saveSpecial(); render(); }));
+      var x = document.createElement("button");
+      x.className = "sp-x"; x.textContent = "✕"; x.setAttribute("aria-label", "Quitar " + day.name);
+      x.onclick = function(){
+        if (!confirm("¿Quitar «" + day.name + "» de la lista? Las entradas del diario no se tocan.")) return;
+        specialDays = specialDays.filter(function(d){ return d !== day; });
+        saveSpecial(); render();
+      };
+      row.appendChild(x);
+      if (day.kind === "fixed") row.appendChild(dayPicker(day.d, day.m, function(d, m){ day.d = d; day.m = m; saveSpecial(); render(); }));
+      else {
+        var t = document.createElement("span");
+        t.className = "rule";
+        t.textContent = day.kind === "dates" ? "Fecha distinta cada año: se pone en su fila" : day.kind === "blue" ? "Automático: tercer lunes de enero" : "Media de tus días libres: las fechas de cada año se ajustan en su fila";
+        row.appendChild(t);
+      }
+      box.appendChild(row);
+    });
+
+    // Añadir
+    var add = document.createElement("div"), now = new Date(), pick = { d: now.getDate(), m: now.getMonth() + 1 };
+    add.className = "sp-row"; add.style.borderBottom = "none";
+    var icon = input("icon", "⭐", "Icono", function(){}), name = input("name", "", "Nombre", function(){}), kind = document.createElement("select");
+    name.placeholder = "Añadir un día...";
+    kind.className = "sp-in";
+    kind.add(new Option("Mismo día cada año", "fixed")); kind.add(new Option("Cambia cada año", "dates"));
+    var picker = dayPicker(pick.d, pick.m, function(d, m){ pick = { d: d, m: m }; });
+    kind.onchange = function(){ picker.style.display = kind.value === "fixed" ? "inline-flex" : "none"; };
+    var ok = document.createElement("button");
+    ok.className = "btn primary"; ok.textContent = "Añadir";
+    ok.onclick = function(){
+      if (!name.value.trim()) { name.focus(); return; }
+      var day = { id: "d" + Date.now(), icon: icon.value.trim() || "⭐", name: name.value.trim(), kind: kind.value };
+      if (day.kind === "fixed") { day.m = pick.m; day.d = pick.d; } else day.dates = {};
+      specialDays.push(day);
+      saveSpecial(); render();
+    };
+    [icon, name, kind, picker, ok].forEach(function(n){ add.appendChild(n); });
+    box.appendChild(add);
+
+    var acts = document.createElement("div");
+    acts.className = "sp-actions";
+    var ex = document.createElement("button");
+    ex.className = "btn"; ex.textContent = "⬇️ Guardar copia (JSON)"; ex.onclick = exportSpecial;
+    acts.appendChild(ex);
+    box.appendChild(acts);
+    return box;
+  }
+
+  window.addEventListener("resize", function(){
+    var w = document.querySelector(".sp-wrap"), d = document.querySelector(".sp-detail");
+    if (w && d) d.style.width = (w.clientWidth - 20) + "px";
+  });
 
 }());
 </script>
